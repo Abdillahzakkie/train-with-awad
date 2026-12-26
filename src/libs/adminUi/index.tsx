@@ -2,17 +2,16 @@
 
 import {
 	type ComponentPropsWithoutRef,
-	type CSSProperties,
 	type ElementType,
 	type ReactNode,
 	useEffect,
 	useId,
+	useRef,
+	useState,
 } from "react";
 import Select, { components, type OptionProps, type StylesConfig } from "react-select";
 import {
 	AdminButtonStyled,
-	AdminCardStyled,
-	AdminGridStyled,
 	AdminInputStyled,
 	AdminTextareaStyled,
 	BadgeStyled,
@@ -20,11 +19,11 @@ import {
 	EmptyStyled,
 	FieldStyled,
 	NoticeStyled,
-	OverlayStyled,
 	PageHeaderStyled,
+	SaveBarStyled,
 	type TAdminSize,
 	type TAdminVariant,
-	TableStyled,
+	TabsStyled,
 	ToggleRowStyled,
 	type TTone,
 } from "./styled";
@@ -36,7 +35,10 @@ interface IAdminButtonProps extends ComponentPropsWithoutRef<"button"> {
 	size?: TAdminSize;
 	block?: boolean;
 	as?: ElementType;
+	// For a button that is a link.
 	href?: string;
+	target?: string;
+	rel?: string;
 }
 
 export function AdminButton({ variant = "secondary", size = "md", block, type, as, ...rest }: IAdminButtonProps) {
@@ -50,29 +52,6 @@ export function AdminButton({ variant = "secondary", size = "md", block, type, a
 			{...rest}
 		/>
 	);
-}
-
-interface IAdminCardProps extends Omit<ComponentPropsWithoutRef<"div">, "title"> {
-	title?: ReactNode;
-	as?: ElementType;
-}
-
-export function AdminCard({ title, as, children, ...rest }: IAdminCardProps) {
-	return (
-		<AdminCardStyled as={as} {...rest}>
-			{title && <h2>{title}</h2>}
-			{children}
-		</AdminCardStyled>
-	);
-}
-
-interface IAdminGridProps {
-	$cols: 2 | 3 | 4;
-	children: ReactNode;
-}
-
-export function AdminGrid({ $cols, children }: IAdminGridProps) {
-	return <AdminGridStyled $cols={$cols}>{children}</AdminGridStyled>;
 }
 
 interface IPageHeaderProps {
@@ -229,7 +208,8 @@ export function AdminSelect({
 			placeholder={placeholder ?? "Select…"}
 			styles={selectStyles}
 			components={{ Option: AdminSelectOption }}
-			menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+			// Fixed, not portalled: a menu outside the open dialog cannot be clicked.
+			menuPosition="fixed"
 			menuPlacement="auto"
 		/>
 	);
@@ -257,35 +237,62 @@ export function AdminMultiSelect({
 			options={options}
 			value={options.filter((option) => values.includes(option.value))}
 			onChange={(picked) => onChange(picked.map((option) => option.value))}
-			// Escape closes the menu, not the dialog around it.
-			onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
 			placeholder={placeholder}
 			styles={selectStyles as unknown as StylesConfig<TAdminOption, true>}
-			menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+			// Fixed, not portalled: a menu outside the open dialog cannot be clicked.
+			menuPosition="fixed"
 			menuPlacement="auto"
 		/>
 	);
 }
 
-interface IAdminTableProps {
-	head?: ReactNode;
-	// Column labels, in order. On a phone each row becomes a card and these label
-	// its stacked cells (fed to the CSS as --l1..--l6). Keep them matching `head`.
-	columns?: string[];
-	children: ReactNode;
+interface IAdminTabsProps<T extends string> {
+	label: string;
+	value: T;
+	options: { value: T; label: string; count?: number }[];
+	onChange: (value: T) => void;
 }
 
-export function AdminTable({ head, columns, children }: IAdminTableProps) {
-	const labelVars = columns
-		? (Object.fromEntries(columns.map((c, i) => [`--l${i + 1}`, `"${c}"`])) as CSSProperties)
-		: undefined;
+// A row of filters for the list below it, one on at a time.
+export function AdminTabs<T extends string>({ label, value, options, onChange }: IAdminTabsProps<T>) {
 	return (
-		<TableStyled>
-			<table style={labelVars}>
-				{head && <thead>{head}</thead>}
-				<tbody>{children}</tbody>
-			</table>
-		</TableStyled>
+		<TabsStyled aria-label={label}>
+			{options.map((option) => (
+				<button
+					key={option.value}
+					type="button"
+					aria-pressed={option.value === value}
+					onClick={() => onChange(option.value)}
+				>
+					{option.label}
+					{option.count !== undefined && <span>{option.count}</span>}
+				</button>
+			))}
+		</TabsStyled>
+	);
+}
+
+interface IAdminSaveBarProps {
+	dirty: boolean;
+	saving: boolean;
+	onSave: () => void;
+	onDiscard: () => void;
+}
+
+// Stays at the bottom of the screen while a page has changes to save, so the
+// button is in reach however far down the person has scrolled.
+export function AdminSaveBar({ dirty, saving, onSave, onDiscard }: IAdminSaveBarProps) {
+	if (!dirty) return null;
+	return (
+		<SaveBarStyled role="region" aria-label="Unsaved changes">
+			<strong>You have unsaved changes</strong>
+			<AdminButton onClick={onDiscard} disabled={saving}>
+				Discard
+			</AdminButton>
+			<AdminButton variant="primary" onClick={onSave} disabled={saving}>
+				{saving ? "Saving…" : "Save changes"}
+			</AdminButton>
+		</SaveBarStyled>
 	);
 }
 
@@ -343,11 +350,13 @@ interface IAdminToggleProps {
 	checked: boolean;
 	onChange: (next: boolean) => void;
 	label?: ReactNode;
+	// What the switch controls, when the visible label only gives its state.
+	ariaLabel?: string;
 	id?: string;
 	disabled?: boolean;
 }
 
-export function AdminToggle({ checked, onChange, label, id, disabled }: IAdminToggleProps) {
+export function AdminToggle({ checked, onChange, label, ariaLabel, id, disabled }: IAdminToggleProps) {
 	return (
 		<ToggleRowStyled>
 			{label && <span className="tlabel">{label}</span>}
@@ -357,7 +366,7 @@ export function AdminToggle({ checked, onChange, label, id, disabled }: IAdminTo
 				role="switch"
 				id={id}
 				aria-checked={checked}
-				aria-label={typeof label === "string" ? label : undefined}
+				aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
 				data-on={checked}
 				disabled={disabled}
 				onClick={() => onChange(!checked)}
@@ -376,10 +385,22 @@ interface IAdminModalProps {
 	onCancel: () => void;
 	danger?: boolean;
 	busy?: boolean;
+	// A short question gets the narrow box; a form or a record gets the wide one.
+	small?: boolean;
+	// Typed changes that closing would lose: closing asks first.
+	dirty?: boolean;
+	error?: string;
+	// Set when the person may look but not act; only the close button shows.
+	readOnly?: boolean;
 }
 
-export function AdminModal({
-	open,
+export function AdminModal({ open, ...rest }: IAdminModalProps) {
+	return open ? <OpenModal {...rest} /> : null;
+}
+
+// The browser's own modal dialog: it holds focus inside, blocks the page behind,
+// and gives focus back to the button that opened it.
+function OpenModal({
 	title,
 	children,
 	confirmLabel,
@@ -388,34 +409,81 @@ export function AdminModal({
 	onCancel,
 	danger,
 	busy,
-}: IAdminModalProps) {
+	small,
+	dirty,
+	error,
+	readOnly,
+}: Omit<IAdminModalProps, "open">) {
 	const titleId = useId();
+	const ref = useRef<HTMLDialogElement>(null);
+	const titleRef = useRef<HTMLHeadingElement>(null);
+	const [asking, setAsking] = useState(false);
 
 	useEffect(() => {
-		if (!open) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onCancel();
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [open, onCancel]);
+		const dialog = ref.current;
+		dialog?.showModal();
+		// The title, not the first field: a phone would open its keyboard over the form.
+		titleRef.current?.focus();
+		return () => dialog?.close();
+	}, []);
 
-	if (!open) return null;
+	const close = () => {
+		if (busy) return;
+		if (dirty && !asking) setAsking(true);
+		else onCancel();
+	};
 
 	return (
-		<OverlayStyled role="presentation" onClick={onCancel}>
-			<DialogStyled open aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
-				<h2 id={titleId}>{title}</h2>
-				{children}
-				<div className="dialog-actions">
-					<AdminButton variant="secondary" onClick={onCancel}>
-						{cancelLabel}
-					</AdminButton>
-					<AdminButton variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={busy}>
-						{busy ? "Working…" : confirmLabel}
-					</AdminButton>
-				</div>
-			</DialogStyled>
-		</OverlayStyled>
+		<DialogStyled
+			ref={ref}
+			$small={small}
+			aria-labelledby={titleId}
+			onCancel={(e) => {
+				// A file picker inside the dialog also fires "cancel"; that one is not ours.
+				if (e.target !== ref.current) return;
+				e.preventDefault();
+				close();
+			}}
+			onMouseDown={(e) => e.target === ref.current && close()}
+		>
+			<form
+				noValidate
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!busy && !readOnly) onConfirm();
+				}}
+			>
+				<header>
+					<h2 id={titleId} ref={titleRef} tabIndex={-1}>
+						{title}
+					</h2>
+					<button type="button" className="close" aria-label="Close" onClick={close}>
+						×
+					</button>
+				</header>
+				<div className="dialog-body">{children}</div>
+				<footer>
+					{error && !asking && <AdminNotice tone="danger">{error}</AdminNotice>}
+					{asking ? (
+						<div className="dialog-actions" role="alert">
+							<span>Close without saving?</span>
+							<AdminButton onClick={() => setAsking(false)}>Keep editing</AdminButton>
+							<AdminButton variant="danger" onClick={onCancel}>
+								Discard changes
+							</AdminButton>
+						</div>
+					) : (
+						<div className="dialog-actions">
+							<AdminButton onClick={close}>{readOnly ? "Close" : cancelLabel}</AdminButton>
+							{!readOnly && (
+								<AdminButton variant={danger ? "danger" : "primary"} type="submit" disabled={busy}>
+									{busy ? "Working…" : confirmLabel}
+								</AdminButton>
+							)}
+						</div>
+					)}
+				</footer>
+			</form>
+		</DialogStyled>
 	);
 }

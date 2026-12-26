@@ -13,6 +13,10 @@ export const RailStyled = styled.nav`
 	flex-direction: column;
 	padding: 16px 12px;
 	gap: 2px;
+	position: sticky;
+	top: 0;
+	height: 100dvh;
+	overflow-y: auto;
 
 	.brand {
 		display: flex;
@@ -28,8 +32,9 @@ export const RailStyled = styled.nav`
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-height: 48px;
-		padding: 10px 12px;
+		flex: none;
+		min-height: 44px;
+		padding: 8px 12px;
 		border-radius: var(--adm-r-sm);
 		color: var(--adm-ink-2);
 		font-size: 15px;
@@ -56,8 +61,33 @@ export const RailStyled = styled.nav`
 		font-size: 20px;
 		flex: none;
 	}
+	.group {
+		padding: 16px 12px 6px;
+		font-size: 13px;
+		font-weight: 650;
+		color: var(--adm-ink-3);
+	}
+	.count {
+		margin-left: auto;
+		min-width: 24px;
+		padding: 2px 8px;
+		border-radius: var(--adm-r-pill);
+		background: var(--adm-accent-strong);
+		color: var(--adm-pri-fg);
+		font-size: 13px;
+		font-weight: 700;
+		text-align: center;
+	}
+	.sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 	.spacer {
 		flex: 1;
+		min-height: 12px;
 	}
 	.ruser {
 		display: flex;
@@ -136,19 +166,21 @@ export const RailStyled = styled.nav`
 	   and the top bar are separate elements below. Mirrors design/mockups. */
 	@media (max-width: 820px) {
 		position: fixed;
-		top: 0;
 		left: 0;
-		bottom: 0;
+		/* Out of the tab order while closed. */
+		visibility: hidden;
 		z-index: 60;
 		width: 280px;
 		max-width: 82vw;
 		transform: translateX(-100%);
-		transition: transform 0.22s ease;
+		transition:
+			transform 0.22s ease,
+			visibility 0.22s;
 		box-shadow: 0 20px 48px rgba(15, 18, 22, 0.28);
-		overflow-y: auto;
 
 		&[data-open="true"] {
 			transform: none;
+			visibility: visible;
 		}
 		.brand {
 			justify-content: space-between;
@@ -157,8 +189,8 @@ export const RailStyled = styled.nav`
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			width: 36px;
-			height: 36px;
+			width: 44px;
+			height: 44px;
 			margin-left: auto;
 			border: 0;
 			border-radius: var(--adm-r-sm);

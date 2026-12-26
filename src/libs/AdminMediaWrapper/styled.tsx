@@ -2,35 +2,68 @@
 
 import styled from "styled-components";
 
-// One image or video tile in the media grid. Colours are --adm-* tokens from adminTheme.
-export const MediaTileStyled = styled.div`
+export const DropStyled = styled.div`
 	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	border: 1px solid var(--adm-line);
-	border-radius: var(--adm-r-sm);
-	padding: var(--adm-pad);
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 18px;
+	padding: 20px;
+	border: 2px dashed var(--adm-line-2);
+	border-radius: var(--adm-r);
 	background: var(--adm-surface);
 
+	&[data-over="true"] {
+		border-color: var(--adm-accent);
+		background: var(--adm-accent-wash);
+	}
+	p {
+		margin: 0;
+		font-size: 15px;
+		color: var(--adm-ink-3);
+	}
+`;
+
+export const MediaGridStyled = styled.ul`
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+
+	li {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		padding: 12px;
+		border: 1px solid var(--adm-line);
+		border-radius: var(--adm-r);
+		background: var(--adm-surface);
+	}
 	img,
 	video {
 		width: 100%;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
-		border-radius: var(--adm-r-sm);
+		border-radius: 8px;
 		background: var(--adm-surface-2);
-		border: 1px solid var(--adm-line);
 	}
 	.name {
-		font-size: 0.85rem;
-		color: var(--adm-ink-2);
+		margin-top: 10px;
 		overflow: hidden;
+		font-size: 15px;
+		font-weight: 600;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.size {
+		font-size: 14px;
+		color: var(--adm-ink-3);
+	}
 	.actions {
 		display: flex;
+		justify-content: space-between;
 		gap: 8px;
-		margin-top: auto;
+		margin-top: 12px;
 	}
 `;

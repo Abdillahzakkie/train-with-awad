@@ -5,6 +5,11 @@ export const metadata: Metadata = {
 	title: "Enquiries — Admin",
 };
 
-export default function AdminLeadsPage() {
-	return <AdminLeadsWrapper />;
+interface IPageProps {
+	searchParams: Promise<{ open?: string | string[] }>;
+}
+
+export default async function AdminLeadsPage({ searchParams }: IPageProps) {
+	const { open } = await searchParams;
+	return <AdminLeadsWrapper openId={typeof open === "string" ? open : undefined} />;
 }

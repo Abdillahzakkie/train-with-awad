@@ -49,6 +49,11 @@ export async function getPage(slug: string): Promise<ISitePage> {
 	return page;
 }
 
+/** Whether the owner has switched off the page section that shows a list. */
+export async function isSectionHidden(slug: string, type: string): Promise<boolean> {
+	return (await getPage(slug)).sections.some((item) => item.type === type && !item.visible);
+}
+
 /** The packages the online coaching page sells, at the page's own prices. */
 export async function getCoachingPackages(): Promise<IPackage[]> {
 	const page = await getPage("online-coaching");

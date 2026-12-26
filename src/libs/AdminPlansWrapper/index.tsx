@@ -1,275 +1,143 @@
 "use client";
 
-import { useState } from "react";
-import { reorderedIds, useAdminCollection } from "@/libs/adminCollection";
-import {
-	AdminButton,
-	AdminEmpty,
-	AdminField,
-	AdminInput,
-	AdminModal,
-	AdminNotice,
-	AdminTable,
-	AdminTextarea,
-	AdminToggle,
-	PageHeader,
-} from "@/libs/adminUi";
+import Link from "next/link";
+import AdminCollection, { type TStatus } from "@/libs/AdminCollection";
+import { AdminField, AdminInput, AdminSelect, AdminTextarea, AdminToggle, PairStyled } from "@/libs/adminUi";
 
-type TStatus = "Published" | "Draft";
+interface IPlanFields {
+	name: string;
+	priceLabel: string;
+	blurb: string;
+	featured: boolean;
+	ctaHref: string;
+	status: TStatus;
+}
 
-interface IPlanItem {
+interface IPlanItem extends IPlanFields {
 	id: string;
-	name: string;
-	priceLabel: string;
-	blurb: string;
+	order: number;
 	features: string[];
-	featured: boolean;
-	ctaHref: string;
-	status: TStatus;
 }
 
-interface IPlanForm {
-	name: string;
-	priceLabel: string;
-	blurb: string;
+interface IPlanForm extends IPlanFields {
 	features: string;
-	featured: boolean;
-	ctaHref: string;
-	status: TStatus;
 }
 
-const EMPTY: IPlanForm = {
+const BLANK: IPlanForm = {
 	name: "",
 	priceLabel: "",
 	blurb: "",
 	features: "",
 	featured: false,
-	ctaHref: "",
+	ctaHref: "/apply",
 	status: "Draft",
 };
 
-export default function AdminPlansWrapper() {
-	const { items, isLoading, create, update, remove, reorder } = useAdminCollection<IPlanItem>("plans");
-	const [form, setForm] = useState<IPlanForm | null>(null);
-	const [editingId, setEditingId] = useState<string | null>(null);
-	const [deleting, setDeleting] = useState<IPlanItem | null>(null);
-	const [busy, setBusy] = useState(false);
+const PAGES = [
+	{ value: "/online-coaching", label: "Online coaching" },
+	{ value: "/in-person-coaching", label: "In-person coaching" },
+	{ value: "/ebooks", label: "Ebooks" },
+	{ value: "/apply", label: "Application form" },
+];
 
-	const openNew = () => {
-		setEditingId(null);
-		setForm(EMPTY);
-	};
-	const openEdit = (item: IPlanItem) => {
-		setEditingId(item.id);
-		setForm({
-			name: item.name,
-			priceLabel: item.priceLabel,
-			blurb: item.blurb,
-			features: item.features.join("\n"),
-			featured: item.featured,
-			ctaHref: item.ctaHref,
-			status: item.status,
-		});
-	};
-
-	const save = async () => {
-		if (!form) return;
-		setBusy(true);
-		const payload = {
-			name: form.name,
-			priceLabel: form.priceLabel,
-			blurb: form.blurb,
-			features: form.features
-				.split("\n")
-				.map((line) => line.trim())
-				.filter(Boolean),
-			featured: form.featured,
-			ctaHref: form.ctaHref,
-			status: form.status,
-		};
-		try {
-			if (editingId) await update(editingId, payload);
-			else await create(payload);
-			setForm(null);
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	const confirmDelete = async () => {
-		if (!deleting) return;
-		setBusy(true);
-		try {
-			await remove(deleting.id);
-			setDeleting(null);
-		} finally {
-			setBusy(false);
-		}
-	};
-
+export default function AdminPlansWrapper({ sectionHidden }: { sectionHidden: boolean }) {
 	return (
-		<>
-			<PageHeader
-				title="Coaching plans"
-				subtitle="The ways to train shown on the public site."
-				action={
-					<AdminButton variant="primary" onClick={openNew}>
-						Add plan
-					</AdminButton>
-				}
-			/>
-
-			{isLoading ? (
-				<AdminNotice tone="info">Loading plans…</AdminNotice>
-			) : items.length === 0 ? (
-				<AdminEmpty
-					title="No plans yet"
-					description="Add your first coaching plan and it appears on the public site."
-				>
-					<AdminButton variant="primary" onClick={openNew}>
-						Add your first plan
-					</AdminButton>
-				</AdminEmpty>
-			) : (
-				<AdminTable
-					columns={["Plan", "Price", "Featured", "Shown", "Order", "Actions"]}
-					head={
-						<tr>
-							<th>Plan</th>
-							<th>Price</th>
-							<th>Featured</th>
-							<th>Shown</th>
-							<th>Order</th>
-							<th>Actions</th>
-						</tr>
-					}
-				>
-					{items.map((item, i) => (
-						<tr key={item.id}>
-							<td>{item.name}</td>
-							<td>{item.priceLabel}</td>
-							<td>{item.featured ? "Yes" : "No"}</td>
-							<td>
-								<AdminToggle
-									checked={item.status === "Published"}
-									label={item.status}
-									onChange={(next) => update(item.id, { status: next ? "Published" : "Draft" })}
-								/>
-							</td>
-							<td>
-								<span className="cell-actions">
-									<AdminButton
-										variant="secondary"
-										aria-label="Move up"
-										disabled={i === 0}
-										onClick={() => reorder(reorderedIds(items, i, -1))}
-									>
-										↑
-									</AdminButton>
-									<AdminButton
-										variant="secondary"
-										aria-label="Move down"
-										disabled={i === items.length - 1}
-										onClick={() => reorder(reorderedIds(items, i, 1))}
-									>
-										↓
-									</AdminButton>
-								</span>
-							</td>
-							<td>
-								<span className="cell-actions">
-									<AdminButton variant="secondary" onClick={() => openEdit(item)}>
-										Edit
-									</AdminButton>
-									<AdminButton variant="secondary" onClick={() => setDeleting(item)}>
-										Delete
-									</AdminButton>
-								</span>
-							</td>
-						</tr>
-					))}
-				</AdminTable>
-			)}
-
-			<AdminModal
-				open={form !== null}
-				title={editingId ? "Edit plan" : "Add plan"}
-				confirmLabel="Save"
-				onConfirm={save}
-				onCancel={() => setForm(null)}
-				busy={busy}
-			>
-				{form && (
-					<>
-						<AdminField label="Name" htmlFor="p-name" required>
-							<AdminInput
-								id="p-name"
-								value={form.name}
-								onChange={(e) => setForm({ ...form, name: e.target.value })}
-							/>
+		<AdminCollection<IPlanItem, IPlanForm>
+			resource="plans"
+			permission="plans"
+			title="Coaching plans"
+			subtitle={
+				<>
+					The “ways to train” cards on your home page. To change the 3, 4 and 6 month prices, go to{" "}
+					<Link href="/admin/content?page=online-coaching">Pages → Online coaching</Link>.
+				</>
+			}
+			noun="plan"
+			emptyText="Add a way to train with you and it appears on your home page."
+			deleteText="will be removed from your home page."
+			hiddenOn={sectionHidden ? { slug: "home", name: "Home" } : undefined}
+			blank={BLANK}
+			toForm={({ name, priceLabel, blurb, features, featured, ctaHref, status }) => ({
+				name,
+				priceLabel,
+				blurb,
+				features: features.join("\n"),
+				featured,
+				ctaHref,
+				status,
+			})}
+			toPayload={(form) => ({
+				...form,
+				features: form.features
+					.split("\n")
+					.map((line) => line.trim())
+					.filter(Boolean),
+			})}
+			validate={(form) => ({
+				...(!form.name.trim() && { name: "Enter a name." }),
+				...(!form.priceLabel.trim() && { priceLabel: "Enter a price." }),
+			})}
+			row={(item) => ({
+				title: item.name,
+				meta: `${item.priceLabel}${item.featured ? " · Highlighted as most popular" : ""}`,
+			})}
+		>
+			{({ form, set, errors }) => (
+				<>
+					<PairStyled>
+						<AdminField label="Name" htmlFor="p-name" required error={errors.name}>
+							<AdminInput id="p-name" value={form.name} onChange={(e) => set({ name: e.target.value })} />
 						</AdminField>
 						<AdminField
 							label="Price"
 							htmlFor="p-price"
 							required
+							error={errors.priceLabel}
 							hint="For example: £40/session or From £297."
 						>
 							<AdminInput
 								id="p-price"
 								value={form.priceLabel}
-								onChange={(e) => setForm({ ...form, priceLabel: e.target.value })}
+								onChange={(e) => set({ priceLabel: e.target.value })}
 							/>
 						</AdminField>
-						<AdminField label="Short description" htmlFor="p-blurb" required>
-							<AdminTextarea
-								id="p-blurb"
-								value={form.blurb}
-								onChange={(e) => setForm({ ...form, blurb: e.target.value })}
-							/>
-						</AdminField>
-						<AdminField label="What's included" htmlFor="p-features" hint="One point per line.">
-							<AdminTextarea
-								id="p-features"
-								value={form.features}
-								onChange={(e) => setForm({ ...form, features: e.target.value })}
-							/>
-						</AdminField>
-						<AdminField
-							label="Button goes to"
-							htmlFor="p-cta"
-							hint="The page this plan's button opens, for example /online-coaching."
-						>
-							<AdminInput
-								id="p-cta"
-								value={form.ctaHref}
-								onChange={(e) => setForm({ ...form, ctaHref: e.target.value })}
-							/>
-						</AdminField>
-						<AdminToggle
-							checked={form.featured}
-							label="Highlight this plan"
-							onChange={(next) => setForm({ ...form, featured: next })}
+					</PairStyled>
+					<AdminField label="Short description" htmlFor="p-blurb">
+						<AdminTextarea
+							id="p-blurb"
+							value={form.blurb}
+							onChange={(e) => set({ blurb: e.target.value })}
 						/>
-						<AdminToggle
-							checked={form.status === "Published"}
-							label="Show on the public site"
-							onChange={(next) => setForm({ ...form, status: next ? "Published" : "Draft" })}
+					</AdminField>
+					<AdminField label="What's included" htmlFor="p-features" hint="One point per line.">
+						<AdminTextarea
+							id="p-features"
+							rows={5}
+							value={form.features}
+							onChange={(e) => set({ features: e.target.value })}
 						/>
-					</>
-				)}
-			</AdminModal>
-
-			<AdminModal
-				open={deleting !== null}
-				title="Delete this plan?"
-				confirmLabel="Delete"
-				danger
-				onConfirm={confirmDelete}
-				onCancel={() => setDeleting(null)}
-				busy={busy}
-			>
-				<p>“{deleting?.name}” will be removed from the public site. You can't undo this.</p>
-			</AdminModal>
-		</>
+					</AdminField>
+					<AdminField label="The button opens" htmlFor="p-cta">
+						<AdminSelect
+							id="p-cta"
+							value={form.ctaHref}
+							// A link saved before this list existed stays selectable.
+							options={
+								form.ctaHref && !PAGES.some((page) => page.value === form.ctaHref)
+									? [...PAGES, { value: form.ctaHref, label: form.ctaHref }]
+									: PAGES
+							}
+							onChange={(ctaHref) => set({ ctaHref })}
+						/>
+					</AdminField>
+					<AdminToggle
+						checked={form.featured}
+						label="Highlight as “Most popular”"
+						ariaLabel="Highlight as most popular"
+						onChange={(featured) => set({ featured })}
+					/>
+				</>
+			)}
+		</AdminCollection>
 	);
 }

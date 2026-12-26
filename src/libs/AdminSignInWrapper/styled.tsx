@@ -52,28 +52,11 @@ export const SignCard = styled.div`
 		line-height: 1.45;
 		text-align: center;
 	}
-	.alt {
-		align-self: center;
-		border: 0;
-		background: none;
-		color: var(--adm-accent-strong);
-		font: inherit;
-		font-size: 15px;
-		font-weight: 650;
-		cursor: pointer;
-		padding: 4px 8px;
-		text-decoration: underline;
-	}
-	.alt:focus-visible {
-		outline: none;
-		box-shadow: var(--adm-focus);
-		border-radius: var(--adm-r-sm);
-	}
 	.pw-form {
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		padding-top: 4px;
+		padding-top: 20px;
 		border-top: 1px solid var(--adm-line);
 	}
 `;

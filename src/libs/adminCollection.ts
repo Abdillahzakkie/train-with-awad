@@ -13,7 +13,7 @@ export interface IAdminItem {
  */
 export function useAdminCollection<T extends IAdminItem>(resource: string) {
 	const key = `/api/admin/${resource}`;
-	const { data, isLoading, mutate } = useSWR<{ items: T[] }>(key, fetcher);
+	const { data, isLoading, error, mutate } = useSWR<{ items: T[] }>(key, fetcher);
 	const items = data?.items ?? [];
 
 	const create = async (fields: Record<string, unknown>) => {
@@ -33,7 +33,7 @@ export function useAdminCollection<T extends IAdminItem>(resource: string) {
 		await mutate();
 	};
 
-	return { items, isLoading, mutate, create, update, remove, reorder };
+	return { items, isLoading, error, mutate, create, update, remove, reorder };
 }
 
 // The id order after moving one item up (-1) or down (1). Out-of-range moves
