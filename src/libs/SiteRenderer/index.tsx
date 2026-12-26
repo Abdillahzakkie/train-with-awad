@@ -14,6 +14,7 @@ import {
 	Plans,
 	Price,
 	Quote,
+	Regions,
 	RichText,
 	Section,
 	Stat,
@@ -21,8 +22,10 @@ import {
 	Steps,
 } from "@/components";
 import { ebookPrice } from "@/content";
+import { DEFAULT_REGION, zonePackages } from "@/content/zones";
 import ApplyWrapper from "@/libs/ApplyWrapper";
 import type { PublicEbook, PublicFaq, PublicPlan, PublicTestimonial } from "@/server/data";
+import type { IRegion } from "@/server/region";
 import type { IPackage, ISitePage, ISiteSection } from "@/types";
 
 // Renders a page from the editable content model: sections in `order`, with
@@ -39,6 +42,8 @@ interface ISiteCollections {
 	// The application form's package answers, and the one a package button chose.
 	packageOptions: string[];
 	chosenPackage?: string;
+	// The pricing zone for this visitor; unset on pages that show no zoned prices.
+	region?: IRegion;
 }
 
 interface IProps extends Partial<ISiteCollections> {
@@ -84,6 +89,12 @@ function planCta(name: string, href: string): string {
 function renderSection(section: ISiteSection, page: ISitePage, collections: ISiteCollections): ReactNode {
 	const f = section.fields;
 	const layout = LAYOUT[page.slug] ?? {};
+	const { region } = collections;
+	const zone = region?.zone;
+	const hasZones = region !== undefined && region.zones.length > 0;
+	const regionName = hasZones ? (zone?.name ?? DEFAULT_REGION) : undefined;
+	// Carry the region into the application so it shows the same prices.
+	const regionQuery = regionName ? `&region=${encodeURIComponent(regionName)}` : "";
 
 	switch (section.type) {
 		case "hero": {
@@ -114,8 +125,8 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 							<Plan
 								key={plan.id}
 								name={plan.name}
-								price={plan.priceLabel}
-								desc={plan.blurb}
+								price={(plan.ctaHref === "/online-coaching" && zone?.cardPrice) || plan.priceLabel}
+								desc={(plan.ctaHref === "/online-coaching" && zone?.cardText) || plan.blurb}
 								features={plan.features}
 								featured={plan.featured}
 								tag={plan.featured ? "Most popular" : undefined}
@@ -129,17 +140,25 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 				</Section>
 			);
 
-		case "packages":
+		case "packages": {
+			const note = zone ? zone.payNote : str(f, "note");
 			return (
-				<Section title={str(f, "title")}>
+				<Section id="packages" title={str(f, "title")}>
+					{hasZones && (
+						<Regions
+							defaultName={str(f, "homeRegion") || "Main prices"}
+							names={region.zones.map((item) => item.name)}
+							current={zone?.name}
+						/>
+					)}
 					<Plans>
-						{list<IPackage>(f, "packages")
+						{zonePackages(list<IPackage>(f, "packages"), zone)
 							.filter((item) => item.name)
 							.map((item) => (
 								<Plan key={item.name} name={item.name} price={item.price} desc={item.note}>
 									<Button
 										as="a"
-										href={`/apply?package=${encodeURIComponent(item.name)}`}
+										href={`/apply?package=${encodeURIComponent(item.name)}${regionQuery}`}
 										variant="primary"
 										block
 										aria-label={`${item.ctaLabel}, ${item.name}`}
@@ -149,9 +168,10 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 								</Plan>
 							))}
 					</Plans>
-					<p>{str(f, "note")}</p>
+					{note && <p>{note}</p>}
 				</Section>
 			);
+		}
 
 		case "photos": {
 			const photos = list<IPhoto>(f, "photos").filter((photo) => photo.image);
@@ -329,6 +349,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 							start: [str(f, "nextStart"), "Later"].filter(Boolean),
 						}}
 						chosenPackage={collections.chosenPackage}
+						region={regionName}
 					/>
 				</Section>
 			);
@@ -347,8 +368,9 @@ export default function SiteRenderer({
 	ebooks = [],
 	packageOptions = [],
 	chosenPackage,
+	region,
 }: IProps) {
-	const collections: ISiteCollections = { plans, testimonials, faqs, ebooks, packageOptions, chosenPackage };
+	const collections: ISiteCollections = { plans, testimonials, faqs, ebooks, packageOptions, chosenPackage, region };
 	const sections = [...page.sections].filter((section) => section.visible).sort((a, b) => a.order - b.order);
 	return (
 		<>

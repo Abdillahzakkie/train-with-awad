@@ -1,6 +1,7 @@
 import { SITE_URL } from "@/constants/site";
 import SiteRenderer from "@/libs/SiteRenderer";
 import { getEbooks, getPage, getPlans } from "@/server/data";
+import { getRegion } from "@/server/region";
 import { pageMetadata } from "./_metadata";
 
 // Rendered per request so admin edits to content, order, and visibility show at
@@ -20,17 +21,18 @@ const ORG_LD = {
 };
 
 export default async function HomePage() {
-	const [page, plans, ebooks] = await Promise.all([
+	const [page, plans, ebooks, region] = await Promise.all([
 		getPage("home"),
 		getPlans({ publishedOnly: true }),
 		getEbooks({ publishedOnly: true }),
+		getRegion(),
 	]);
 
 	return (
 		<>
 			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is serialized from a trusted constant. */}
 			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_LD) }} />
-			<SiteRenderer page={page} plans={plans} ebooks={ebooks} />
+			<SiteRenderer page={page} plans={plans} ebooks={ebooks} region={region} />
 		</>
 	);
 }

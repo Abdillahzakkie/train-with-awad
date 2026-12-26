@@ -1,5 +1,7 @@
+import { zonePackages } from "@/content/zones";
 import SiteRenderer from "@/libs/SiteRenderer";
-import { getSiteContent } from "@/server/data";
+import { getCoachingPackages, getPage } from "@/server/data";
+import { getRegion } from "@/server/region";
 import type { IPackage } from "@/types";
 import { pageMetadata } from "../_metadata";
 
@@ -8,18 +10,16 @@ export const dynamic = "force-dynamic";
 export const generateMetadata = () => pageMetadata("contact", "/apply");
 
 interface IPageProps {
-	searchParams: Promise<{ package?: string | string[] }>;
+	searchParams: Promise<{ package?: string | string[]; region?: string | string[] }>;
 }
 
 export default async function ApplyPage({ searchParams }: IPageProps) {
-	const [{ pages }, { package: chosen }] = await Promise.all([getSiteContent(), searchParams]);
-	const page = pages.contact;
-	if (!page) return null;
+	const { package: chosen, region: pick } = await searchParams;
+	const [page, stored, region] = await Promise.all([getPage("contact"), getCoachingPackages(), getRegion(pick)]);
 
 	// The form offers the packages the online coaching page sells, so a price
 	// change in the admin reaches both.
-	const stored = pages["online-coaching"]?.sections.find((section) => section.type === "packages")?.fields.packages;
-	const packages = ((stored ?? []) as IPackage[]).filter((item) => item.name);
+	const packages = zonePackages(stored, region.zone).filter((item) => item.name);
 	const label = (item: IPackage) => `${item.name}, ${item.price}`;
 	const match = packages.find((item) => item.name === chosen);
 
@@ -28,6 +28,7 @@ export default async function ApplyPage({ searchParams }: IPageProps) {
 			page={page}
 			packageOptions={[...packages.map(label), "Not sure yet"]}
 			chosenPackage={match && label(match)}
+			region={region}
 		/>
 	);
 }

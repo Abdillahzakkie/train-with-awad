@@ -1,5 +1,7 @@
 import "server-only";
 import type { Model } from "mongoose";
+import { z } from "zod";
+import { COUNTRY_CODES, DEFAULT_REGION } from "@/content/zones";
 import { connectToDatabase } from "@/server/db/connect";
 import type { TResource } from "@/server/iam";
 import { errorResponse, guard } from "./_guard";
@@ -119,6 +121,41 @@ export const preparePlan = makePrepare({
 	order: { type: "number" },
 	status: STATUS,
 });
+
+const prepareZoneFields = makePrepare({
+	name: { type: "string", required: true },
+	countries: { type: "string[]" },
+	payNote: { type: "string" },
+	cardPrice: { type: "string" },
+	cardText: { type: "string" },
+	order: { type: "number" },
+	status: STATUS,
+});
+
+const pricesSchema = z.array(
+	z.strictObject({ name: z.string(), price: z.string().trim().max(60), note: z.string().trim().max(200) }),
+);
+
+export const preparePriceZone: Prepare = (body, partial) => {
+	const { prices, ...rest } = (body ?? {}) as Record<string, unknown>;
+	const data = prepareZoneFields(rest, partial);
+	if (prices !== undefined) {
+		const parsed = pricesSchema.safeParse(prices);
+		if (!parsed.success) throw badRequest("prices must be a list of { name, price, note }.");
+		data.prices = parsed.data;
+	}
+	if (typeof data.name === "string") {
+		data.name = data.name.trim();
+		// The region links use the name, and "default" there means the page's prices.
+		if (!data.name || (data.name as string).toLowerCase() === DEFAULT_REGION) {
+			throw badRequest("Give the zone a name other than “default”.");
+		}
+	}
+	if ((data.countries as string[] | undefined)?.some((code) => !COUNTRY_CODES.includes(code))) {
+		throw badRequest("countries must be two-letter country codes.");
+	}
+	return data;
+};
 
 /** GET (list all, order:1) [read] + POST (create) [full] for a collection. */
 export function collectionRoutes<T>(model: Model<T>, resource: TResource, prepare: Prepare) {

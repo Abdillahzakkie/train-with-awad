@@ -11,6 +11,7 @@ const leadSchema = new Schema(
 		mode: { type: String, enum: ["online", "in-person"] },
 		goal: { type: String },
 		package: { type: String },
+		region: { type: String },
 		answers: { type: Schema.Types.Mixed },
 		source: { type: String },
 		// Admin triage: a new enquiry is "New" until an admin marks it "Handled".

@@ -53,6 +53,11 @@ With a placeholder key, email sends are logged instead of sent.
   from the browser straight to storage with a signed ticket, because the host caps
   a request body at 4.5 MB. ImageKit needs `IMAGEKIT_PUBLIC_KEY`; an S3 bucket
   needs a CORS rule that allows PUT.
+- Pricing zones: `content/zones.ts` picks a zone from the visitor's pick (the
+  `region` link parameter, not a cookie) or the host's `x-vercel-ip-country`
+  header, and swaps the online coaching prices by package name. Admin: Pricing
+  zones, under the coaching plans permission. The FAQ and terms still quote the
+  main prices.
 - `src/styles` — design tokens in `global.ts`, JS-read values in `colors.ts`.
 
 ## Testing notes

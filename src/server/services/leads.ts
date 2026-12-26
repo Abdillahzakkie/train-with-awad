@@ -10,8 +10,9 @@ import type { TApplication } from "@/types";
 // email error is logged and swallowed here on purpose, not rethrown.
 export async function createLead(answers: TApplication): Promise<TLeadDoc> {
 	await connectToDatabase();
-	const { name, email, whatsapp, goal, package: chosen } = answers;
-	const lead = await Lead.create({ name, email, phone: whatsapp, goal, package: chosen, answers });
+	const { region, ...questions } = answers;
+	const { name, email, whatsapp, goal, package: chosen } = questions;
+	const lead = await Lead.create({ name, email, phone: whatsapp, goal, package: chosen, region, answers: questions });
 
 	try {
 		await notifyCoach({ name, email, whatsapp, goal, package: chosen });
