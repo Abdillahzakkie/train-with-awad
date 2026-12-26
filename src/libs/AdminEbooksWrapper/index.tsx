@@ -15,6 +15,7 @@ import {
 	AdminToggle,
 	PageHeader,
 } from "@/libs/adminUi";
+import MediaField from "@/libs/MediaField";
 
 type TStatus = "Published" | "Draft";
 
@@ -245,13 +246,12 @@ export default function AdminEbooksWrapper() {
 								onChange={(e) => setForm({ ...form, priceGBP: e.target.value })}
 							/>
 						</AdminField>
-						<AdminField label="Cover image link" htmlFor="e-cover">
-							<AdminInput
-								id="e-cover"
-								value={form.cover}
-								onChange={(e) => setForm({ ...form, cover: e.target.value })}
-							/>
-						</AdminField>
+						<MediaField
+							id="e-cover"
+							label="Cover"
+							value={form.cover}
+							onChange={(cover) => setForm((prev) => prev && { ...prev, cover })}
+						/>
 						<AdminField
 							label="Buy link"
 							htmlFor="e-buy"

@@ -1,6 +1,8 @@
 import "server-only";
 import ImageKit, { toFile } from "@imagekit/nodejs";
-import { type IStorageObject, type IStorageProvider, kindOf } from "./types";
+import { mediaKind } from "@/constants/media";
+import type { IStorageObject, IUploadTicket } from "@/types";
+import type { IStorageProvider } from "./types";
 
 const URL_ENDPOINT = process.env.IMAGEKIT_URL_ENDPOINT || "";
 
@@ -44,6 +46,30 @@ async function upload(
 	return { key: outKey, publicUrl: publicUrl(outKey) };
 }
 
+const UPLOAD_URL = "https://upload.imagekit.io/api/v1/files/upload";
+
+// ImageKit checks the signature, not the private key, so the browser never sees
+// the key. A ticket lasts 30 minutes, enough for a large video on a slow line.
+async function signUpload(key: string): Promise<IUploadTicket> {
+	const publicKey = process.env.IMAGEKIT_PUBLIC_KEY;
+	if (!publicKey) throw new Error("IMAGEKIT_PUBLIC_KEY is required for direct uploads.");
+	const { token, expire, signature } = ik().helper.getAuthenticationParameters();
+	const slash = key.lastIndexOf("/");
+	return {
+		url: UPLOAD_URL,
+		publicUrl: publicUrl(key),
+		fields: {
+			fileName: key.slice(slash + 1),
+			folder: `/${key.slice(0, Math.max(slash, 0))}`,
+			useUniqueFileName: "false",
+			publicKey,
+			token,
+			expire: String(expire),
+			signature,
+		},
+	};
+}
+
 // assets.list returns files and folders; keep the files and shape them.
 async function list(prefix = "uploads/"): Promise<IStorageObject[]> {
 	const items = await ik().assets.list({ path: prefix.replace(/\/$/, ""), type: "file", limit: 1000 });
@@ -56,7 +82,7 @@ async function list(prefix = "uploads/"): Promise<IStorageObject[]> {
 				url: publicUrl(key),
 				size: (f as { size?: number }).size ?? 0,
 				lastModified: (f as { updatedAt?: string }).updatedAt ?? new Date().toISOString(),
-				kind: kindOf(key),
+				kind: mediaKind(key),
 			};
 		})
 		.sort((a, b) => b.lastModified.localeCompare(a.lastModified));
@@ -113,6 +139,7 @@ export const imagekitProvider: IStorageProvider = {
 	publicUrl,
 	ensureReady,
 	upload,
+	signUpload,
 	list,
 	remove,
 	exists,

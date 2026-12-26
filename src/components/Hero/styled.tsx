@@ -48,12 +48,19 @@ export const HeroActionsStyled = styled.div`
 	margin-top: 4px;
 `;
 
-// Under the button. The height cap keeps a portrait photo from filling the page.
-export const HeroImageStyled = styled.img`
+// Under the button. The height cap keeps a portrait photo or video from filling
+// the page.
+export const HeroMediaStyled = styled.div`
+	/* The centred hero shrinks its children; the media still spans it. */
 	width: 100%;
-	max-height: 560px;
 	margin-top: 6px;
-	border-radius: var(--tw-radius);
-	object-fit: cover;
-	object-position: center 30%;
+
+	img,
+	video {
+		width: 100%;
+		max-height: 560px;
+		border-radius: var(--tw-radius);
+		object-fit: cover;
+		object-position: center 30%;
+	}
 `;

@@ -1,9 +1,10 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import Media from "@/components/Media";
 import {
 	EyebrowStyled,
 	HeroActionsStyled,
-	HeroImageStyled,
 	HeroInnerStyled,
+	HeroMediaStyled,
 	HeroTitleStyled,
 	LedeStyled,
 } from "./styled";
@@ -13,7 +14,7 @@ interface IHeroProps extends Omit<ComponentPropsWithoutRef<"section">, "title"> 
 	title: ReactNode;
 	lede?: ReactNode;
 	center?: boolean;
-	// The photo under the button; no photo, no plate.
+	// The image or video under the button; none, no plate.
 	image?: string;
 	imageAlt?: string;
 	// The primary call to action — pass a Button.
@@ -28,7 +29,11 @@ export default function Hero({ eyebrow, title, lede, center, image, imageAlt = "
 				<HeroTitleStyled>{title}</HeroTitleStyled>
 				{lede && <LedeStyled>{lede}</LedeStyled>}
 				{children && <HeroActionsStyled>{children}</HeroActionsStyled>}
-				{image && <HeroImageStyled src={image} alt={imageAlt} />}
+				{image && (
+					<HeroMediaStyled>
+						<Media src={image} alt={imageAlt} />
+					</HeroMediaStyled>
+				)}
 			</HeroInnerStyled>
 		</section>
 	);

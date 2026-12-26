@@ -11,7 +11,10 @@ import {
 	PutObjectCommand,
 	S3Client,
 } from "@aws-sdk/client-s3";
-import { type IStorageObject, type IStorageProvider, kindOf } from "./types";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { mediaKind } from "@/constants/media";
+import type { IStorageObject, IUploadTicket } from "@/types";
+import type { IStorageProvider } from "./types";
 
 const BUCKET = process.env.S3_BUCKET || "train-with-awad";
 const ASSET_BASE = process.env.S3_PUBLIC_URL || `${process.env.S3_ENDPOINT || ""}/${BUCKET}`;
@@ -67,6 +70,12 @@ async function upload(key: string, body: Uint8Array, contentType: string): Promi
 	return { key, publicUrl: publicUrl(key) };
 }
 
+// The bucket needs a CORS rule that allows PUT from the site's origin.
+async function signUpload(key: string, contentType: string): Promise<IUploadTicket> {
+	const command = new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: contentType });
+	return { url: await getSignedUrl(s3, command, { expiresIn: 1800 }), publicUrl: publicUrl(key) };
+}
+
 async function list(prefix = "uploads/"): Promise<IStorageObject[]> {
 	const out = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix }));
 	return (out.Contents ?? [])
@@ -76,7 +85,7 @@ async function list(prefix = "uploads/"): Promise<IStorageObject[]> {
 			url: publicUrl(o.Key),
 			size: o.Size ?? 0,
 			lastModified: (o.LastModified ?? new Date()).toISOString(),
-			kind: kindOf(o.Key),
+			kind: mediaKind(o.Key),
 		}))
 		.sort((a, b) => b.lastModified.localeCompare(a.lastModified));
 }
@@ -116,6 +125,7 @@ export const s3Provider: IStorageProvider = {
 	publicUrl,
 	ensureReady,
 	upload,
+	signUpload,
 	list,
 	remove,
 	exists,

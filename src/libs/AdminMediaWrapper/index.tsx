@@ -2,18 +2,13 @@
 
 import { type ChangeEvent, useRef, useState } from "react";
 import useSWR from "swr";
+import Media from "@/components/Media";
 import { api, fetcher } from "@/constants";
+import { UPLOAD_ACCEPT } from "@/constants/media";
 import { AdminButton, AdminEmpty, AdminGridStyled, AdminModal, AdminNotice, PageHeader } from "@/libs/adminUi";
+import { uploadMedia } from "@/libs/uploadMedia";
+import type { IStorageObject } from "@/types";
 import { MediaTileStyled } from "./styled";
-
-// One stored object, as GET /api/admin/upload returns it.
-interface IMediaItem {
-	key: string;
-	url: string;
-	size: number;
-	lastModified: string;
-	kind: "image" | "video" | "file";
-}
 
 // The stored key is `uploads/<timestamp>-<name>`; show the original name.
 function fileName(key: string): string {
@@ -21,14 +16,15 @@ function fileName(key: string): string {
 }
 
 export default function AdminMediaWrapper() {
-	const { data, isLoading, mutate } = useSWR<{ items: IMediaItem[] }>("/api/admin/upload", fetcher);
-	const images = (data?.items ?? []).filter((item) => item.kind === "image");
+	const { data, isLoading, mutate } = useSWR<{ items: IStorageObject[] }>("/api/admin/upload", fetcher);
+	const media = (data?.items ?? []).filter((item) => item.kind !== "file");
 
 	const fileRef = useRef<HTMLInputElement>(null);
-	const [uploading, setUploading] = useState(false);
+	const [percent, setPercent] = useState<number | null>(null);
+	const uploading = percent !== null;
 	const [error, setError] = useState("");
 	const [copied, setCopied] = useState<string | null>(null);
-	const [removing, setRemoving] = useState<IMediaItem | null>(null);
+	const [removing, setRemoving] = useState<IStorageObject | null>(null);
 	const [busy, setBusy] = useState(false);
 
 	const pickFile = () => fileRef.current?.click();
@@ -37,31 +33,25 @@ export default function AdminMediaWrapper() {
 		const file = e.target.files?.[0];
 		e.target.value = ""; // Let the same file be chosen again after an error.
 		if (!file) return;
-		if (!file.type.startsWith("image/")) {
-			setError("Choose an image file, such as a PNG, JPG, WebP, or GIF.");
-			return;
-		}
 		setError("");
-		setUploading(true);
+		setPercent(0);
 		try {
-			const form = new FormData();
-			form.append("file", file);
-			await api().post("/api/admin/upload", form);
+			await uploadMedia(file, setPercent);
 			await mutate();
-		} catch {
-			setError("That upload didn't work. Check the file and try again.");
+		} catch (e) {
+			setError((e as Error).message);
 		} finally {
-			setUploading(false);
+			setPercent(null);
 		}
 	};
 
-	const copyLink = async (item: IMediaItem) => {
+	const copyLink = async (item: IStorageObject) => {
 		try {
 			await navigator.clipboard.writeText(item.url);
 			setCopied(item.key);
 			setTimeout(() => setCopied((current) => (current === item.key ? null : current)), 2000);
 		} catch {
-			setError("Couldn't copy the link. Open the image and copy its address instead.");
+			setError("Couldn't copy the link. Open it and copy its address instead.");
 		}
 	};
 
@@ -73,7 +63,7 @@ export default function AdminMediaWrapper() {
 			await mutate();
 			setRemoving(null);
 		} catch {
-			setError("Couldn't delete that image. Try again.");
+			setError("Couldn't delete that file. Try again.");
 		} finally {
 			setBusy(false);
 		}
@@ -83,15 +73,15 @@ export default function AdminMediaWrapper() {
 		<>
 			<PageHeader
 				title="Media"
-				subtitle="Images you can use across the site."
+				subtitle="Images and videos you can use across the site. Videos: MP4 or WebM, up to 100 MB."
 				action={
 					<AdminButton variant="primary" onClick={pickFile} disabled={uploading}>
-						{uploading ? "Uploading…" : "Upload an image"}
+						{uploading ? `Uploading… ${percent}%` : "Upload"}
 					</AdminButton>
 				}
 			/>
 
-			<input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+			<input ref={fileRef} type="file" accept={UPLOAD_ACCEPT} hidden onChange={onFile} />
 
 			{error && (
 				<AdminNotice tone="danger" onDismiss={() => setError("")}>
@@ -100,19 +90,18 @@ export default function AdminMediaWrapper() {
 			)}
 
 			{isLoading ? (
-				<AdminNotice tone="info">Loading images…</AdminNotice>
-			) : images.length === 0 ? (
-				<AdminEmpty title="No images yet" description="Upload one to use it on the site.">
+				<AdminNotice tone="info">Loading media…</AdminNotice>
+			) : media.length === 0 ? (
+				<AdminEmpty title="No media yet" description="Upload one to use it on the site.">
 					<AdminButton variant="primary" onClick={pickFile} disabled={uploading}>
-						{uploading ? "Uploading…" : "Upload an image"}
+						{uploading ? `Uploading… ${percent}%` : "Upload"}
 					</AdminButton>
 				</AdminEmpty>
 			) : (
 				<AdminGridStyled $cols={3}>
-					{images.map((item) => (
+					{media.map((item) => (
 						<MediaTileStyled key={item.key}>
-							{/* A stored thumbnail, not Next image — the admin serves arbitrary storage URLs. */}
-							<img src={item.url} alt={fileName(item.key)} loading="lazy" />
+							<Media src={item.url} alt={fileName(item.key)} />
 							<span className="name" title={fileName(item.key)}>
 								{fileName(item.key)}
 							</span>
@@ -131,7 +120,7 @@ export default function AdminMediaWrapper() {
 
 			<AdminModal
 				open={removing !== null}
-				title="Delete this image?"
+				title="Delete this file?"
 				confirmLabel="Delete"
 				cancelLabel="Keep"
 				danger
@@ -140,7 +129,7 @@ export default function AdminMediaWrapper() {
 				onCancel={() => setRemoving(null)}
 			>
 				{removing &&
-					`“${fileName(removing.key)}” will be removed. Any page using it shows a broken image until you replace it.`}
+					`“${fileName(removing.key)}” will be removed. Any page using it shows a gap until you replace it.`}
 			</AdminModal>
 		</>
 	);

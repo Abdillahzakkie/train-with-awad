@@ -14,6 +14,7 @@ export { default as Hero } from "./Hero";
 export { default as Hint } from "./Hint";
 export { default as Input } from "./Input";
 export { default as Label } from "./Label";
+export { default as Media } from "./Media";
 export { default as Photos, type IPhoto } from "./Photos";
 export { default as Plan } from "./Plan";
 export { default as Plans } from "./Plans";

@@ -14,6 +14,7 @@ import {
 	AdminToggle,
 	PageHeader,
 } from "@/libs/adminUi";
+import MediaField from "@/libs/MediaField";
 import type { ISiteSection, SiteContentData } from "@/types";
 import { ArrayGroupStyled, EditorStyled, FieldsStyled, PickerStyled, SectionHeadStyled } from "./styled";
 
@@ -49,7 +50,7 @@ const SECTION_NAMES: Record<string, string> = {
 	ebookTeaser: "Ebook teaser",
 	ebookList: "Ebook list",
 	packages: "Coaching packages",
-	photos: "Photos",
+	photos: "Images and videos",
 	quotes: "Testimonials list",
 	faqList: "FAQ list",
 	contactForm: "Application form",
@@ -75,9 +76,10 @@ const FIELD_LABELS: Record<string, string> = {
 	label: "Label",
 	name: "Name",
 	note: "Small text",
-	image: "Photo link",
-	imageAlt: "Photo description",
-	alt: "Photo description",
+	image: "Image or video",
+	imageAlt: "Image or video description",
+	alt: "Image or video description",
+	photos: "Images and videos",
 	linkLabel: "Small link text",
 	linkHref: "Small link address",
 	intro: "Opening text",
@@ -86,9 +88,8 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const FIELD_HINTS: Record<string, string> = {
-	image: "Upload the photo under Images, copy its link, and paste it here. Leave blank for no photo.",
-	imageAlt: "Describes the photo for people who can't see it.",
-	alt: "Describes the photo for people who can't see it.",
+	imageAlt: "Read out to people who can't see it.",
+	alt: "Read out to people who can't see it.",
 };
 // Fields that hold sentences get the tall box from the start, so it never swaps
 // under the person typing.
@@ -102,6 +103,7 @@ function fieldLabel(key: string) {
 	return FIELD_LABELS[key] ?? humanise(key);
 }
 function singular(key: string) {
+	if (key === "photos") return "Image or video";
 	return fieldLabel(key.endsWith("s") ? key.slice(0, -1) : key);
 }
 function sectionName(type: string) {
@@ -182,6 +184,18 @@ export default function AdminContentWrapper({ initial }: IProps) {
 	function renderValue(sectionId: string, path: (string | number)[], value: unknown): ReactNode {
 		const key = String(path[path.length - 1]);
 		const id = `${sectionId}-${path.join("-")}`;
+
+		if (key === "image" && typeof value === "string") {
+			return (
+				<MediaField
+					key={id}
+					id={id}
+					label={fieldLabel(key)}
+					value={value}
+					onChange={(url) => editField(sectionId, path, url)}
+				/>
+			);
+		}
 
 		if (typeof value === "string") {
 			const long = LONG_FIELDS.includes(key) || value.length > 60;
@@ -266,7 +280,7 @@ export default function AdminContentWrapper({ initial }: IProps) {
 							aria-expanded={isOpen}
 							onClick={() => setOpen((o) => ({ ...o, [section.id]: !isOpen }))}
 						>
-							{isOpen ? "Close" : "Edit text"}
+							{isOpen ? "Close" : "Edit"}
 						</AdminButton>
 					</div>
 				</SectionHeadStyled>
