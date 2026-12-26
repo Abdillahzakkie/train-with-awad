@@ -34,6 +34,19 @@ beforeAll(async () => {
 afterAll(dropAndDisconnect);
 
 describe("createLead (integration)", () => {
+	it("keeps the pricing region beside the answers, not among them", async () => {
+		const answers = {
+			name: "Zed",
+			email: "zed@example.com",
+			goal: "Other",
+			package: "3 months, €349",
+			region: "Europe",
+		};
+		const stored = await Lead.findById((await createLead(answers))._id).lean();
+		expect(stored?.region).toBe("Europe");
+		expect(stored?.answers).not.toHaveProperty("region");
+	});
+
 	it("stores every answer and lifts the summary fields to the top level", async () => {
 		const answers = {
 			name: "Awad Tester",

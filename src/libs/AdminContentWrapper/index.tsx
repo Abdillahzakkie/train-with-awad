@@ -83,11 +83,13 @@ const FIELD_LABELS: Record<string, string> = {
 	linkLabel: "Small link text",
 	linkHref: "Small link address",
 	intro: "Opening text",
+	homeRegion: "Region name for these prices",
 	nextStart: "Next start date (form answer)",
 	price: "Price",
 };
 
 const FIELD_HINTS: Record<string, string> = {
+	homeRegion: "Shown to visitors only when you have pricing zones.",
 	imageAlt: "Read out to people who can't see it.",
 	alt: "Read out to people who can't see it.",
 };

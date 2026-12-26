@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/constants";
 import { APPLICATION_STEPS, plainLabel } from "@/content/application";
+import { DEFAULT_REGION } from "@/content/zones";
 import { useAdminCollection } from "@/libs/adminCollection";
 import {
 	AdminBadge,
@@ -27,6 +28,7 @@ interface ILead {
 	mode?: "online" | "in-person";
 	goal?: string;
 	package?: string;
+	region?: string;
 	answers?: Record<string, unknown>;
 	source?: string;
 	status: TLeadStatus;
@@ -183,6 +185,12 @@ export default function AdminLeadsWrapper() {
 									<strong>Goal:</strong> {viewing.goal || "Not given"}
 								</p>
 							</>
+						)}
+						{viewing.region && (
+							<p>
+								<strong>Prices shown:</strong>{" "}
+								{viewing.region === DEFAULT_REGION ? "Your main prices" : viewing.region}
+							</p>
 						)}
 						<p>
 							<strong>Sent:</strong> {formatWhen(viewing.createdAt)}

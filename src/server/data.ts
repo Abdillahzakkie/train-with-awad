@@ -1,11 +1,13 @@
 import "server-only";
 import { EBOOK_LINKS, type IEbook, type IFaq, type IPlan, type ITestimonial } from "@/content";
 import { DEFAULT_SITE_CONTENT, withDefaults } from "@/content/defaults";
-import type { ISitePage, SiteContentData } from "@/types";
+import type { IPriceZone } from "@/content/zones";
+import type { IPackage, ISitePage, SiteContentData } from "@/types";
 import { connectToDatabase } from "./db/connect";
 import { Ebook } from "./models/Ebook";
 import { Faq } from "./models/Faq";
 import { Plan } from "./models/Plan";
+import { PriceZone } from "./models/PriceZone";
 import { SiteContent } from "./models/SiteContent";
 import { Testimonial } from "./models/Testimonial";
 
@@ -31,6 +33,8 @@ export type PublicTestimonial = ITestimonial & { id: string; order: number; stat
 export type PublicFaq = IFaq & { id: string; order: number; status: Status };
 export type PublicPlan = IPlan & { id: string; order: number; status: Status; featured: boolean };
 
+export type PublicPriceZone = IPriceZone & { id: string; order: number; status: Status };
+
 /** The editable page copy, falling back to DEFAULT_SITE_CONTENT when none is stored. */
 export async function getSiteContent(): Promise<SiteContentData> {
 	await connectToDatabase();
@@ -43,6 +47,13 @@ export async function getPage(slug: string): Promise<ISitePage> {
 	const page = (await getSiteContent()).pages[slug];
 	if (!page) throw new Error(`No site content for page "${slug}".`);
 	return page;
+}
+
+/** The packages the online coaching page sells, at the page's own prices. */
+export async function getCoachingPackages(): Promise<IPackage[]> {
+	const page = await getPage("online-coaching");
+	const section = page.sections.find((item) => item.type === "packages");
+	return (section?.fields.packages ?? []) as IPackage[];
 }
 
 // An empty result stays empty: when nothing is published, the site shows nothing.
@@ -77,4 +88,11 @@ export async function getPlans(opts: ListOpts = {}): Promise<PublicPlan[]> {
 	const q = opts.publishedOnly ? { status: "Published" as const } : {};
 	const docs = await Plan.find(q).sort({ order: 1, createdAt: -1 }).lean();
 	return docs.map(clean) as unknown as PublicPlan[];
+}
+
+export async function getPriceZones(opts: ListOpts = {}): Promise<PublicPriceZone[]> {
+	await connectToDatabase();
+	const q = opts.publishedOnly ? { status: "Published" as const } : {};
+	const docs = await PriceZone.find(q).sort({ order: 1, createdAt: 1 }).lean();
+	return docs.map(clean) as unknown as PublicPriceZone[];
 }

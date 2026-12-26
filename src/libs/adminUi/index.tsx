@@ -235,6 +235,38 @@ export function AdminSelect({
 	);
 }
 
+// Pick several from a long list by typing, with the same look as AdminSelect.
+export function AdminMultiSelect({
+	id,
+	values,
+	onChange,
+	options,
+	placeholder,
+}: {
+	id: string;
+	values: string[];
+	onChange: (values: string[]) => void;
+	options: TAdminOption[];
+	placeholder?: string;
+}) {
+	return (
+		<Select<TAdminOption, true>
+			isMulti
+			inputId={id}
+			instanceId={id}
+			options={options}
+			value={options.filter((option) => values.includes(option.value))}
+			onChange={(picked) => onChange(picked.map((option) => option.value))}
+			// Escape closes the menu, not the dialog around it.
+			onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
+			placeholder={placeholder}
+			styles={selectStyles as unknown as StylesConfig<TAdminOption, true>}
+			menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+			menuPlacement="auto"
+		/>
+	);
+}
+
 interface IAdminTableProps {
 	head?: ReactNode;
 	// Column labels, in order. On a phone each row becomes a card and these label
