@@ -47,11 +47,7 @@ export default function MediaField({ id, label, value, onChange }: IProps) {
 	}
 
 	return (
-		<AdminField
-			label={label}
-			htmlFor={id}
-			hint="An image or a video (MP4 or WebM). Leave it empty to show nothing."
-		>
+		<AdminField label={label} htmlFor={id} hint="An image, or an MP4 or WebM video. Remove it to show nothing.">
 			{value && (
 				<PreviewStyled>
 					<Media src={value} alt="Current choice" />
@@ -62,7 +58,7 @@ export default function MediaField({ id, label, value, onChange }: IProps) {
 					{percent === null ? "Upload" : `Uploading… ${percent}%`}
 				</AdminButton>
 				<AdminButton aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-					{open ? "Close library" : "Choose from media"}
+					{open ? "Close" : "Choose one you've uploaded"}
 				</AdminButton>
 				{value && <AdminButton onClick={() => onChange("")}>Remove</AdminButton>}
 			</ActionsStyled>

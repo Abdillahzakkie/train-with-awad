@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import {
 	FiBook,
 	FiClipboard,
+	FiExternalLink,
 	FiFileText,
 	FiGlobe,
 	FiHelpCircle,
+	FiHome,
 	FiImage,
 	FiInbox,
 	FiLogOut,
@@ -17,7 +19,9 @@ import {
 	FiUsers,
 	FiX,
 } from "react-icons/fi";
+import useSWR from "swr";
 import BrandLogo from "@/components/BrandLogo";
+import { fetcher } from "@/constants";
 import { can, type TPermissions, type TResource } from "@/constants/iam";
 import { RailStyled, ScrimStyled, TopBarStyled } from "./styled";
 
@@ -26,21 +30,24 @@ export interface IAdminNavItem {
 	label: string;
 	icon?: ReactNode;
 	resource: TResource;
+	// Starts a new group, under this heading.
+	group?: string;
 }
 
 // Friendly, plain-language labels and icons for every admin section. The admin
 // layout passes these to AdminRail; kept here so the rail owns no copy of its
 // own and the layout has one source to build from.
 export const ADMIN_SECTIONS: IAdminNavItem[] = [
-	{ href: "/admin/content", label: "Pages & text", icon: <FiFileText />, resource: "content" },
+	{ href: "/admin", label: "Dashboard", icon: <FiHome />, resource: "content" },
+	{ href: "/admin/leads", label: "Enquiries", icon: <FiInbox />, resource: "leads" },
+	{ href: "/admin/content", label: "Pages", icon: <FiFileText />, resource: "content", group: "Your website" },
 	{ href: "/admin/ebooks", label: "Ebooks", icon: <FiBook />, resource: "ebooks" },
 	{ href: "/admin/testimonials", label: "Testimonials", icon: <FiStar />, resource: "testimonials" },
 	{ href: "/admin/faq", label: "FAQ", icon: <FiHelpCircle />, resource: "faq" },
-	{ href: "/admin/plans", label: "Coaching plans", icon: <FiClipboard />, resource: "plans" },
-	{ href: "/admin/zones", label: "Pricing zones", icon: <FiGlobe />, resource: "plans" },
-	{ href: "/admin/leads", label: "Enquiries", icon: <FiInbox />, resource: "leads" },
 	{ href: "/admin/media", label: "Images & videos", icon: <FiImage />, resource: "media" },
-	{ href: "/admin/settings", label: "Settings", icon: <FiSettings />, resource: "settings" },
+	{ href: "/admin/plans", label: "Coaching plans", icon: <FiClipboard />, resource: "plans", group: "Coaching" },
+	{ href: "/admin/zones", label: "Pricing zones", icon: <FiGlobe />, resource: "plans" },
+	{ href: "/admin/settings", label: "Settings", icon: <FiSettings />, resource: "settings", group: "Admin" },
 	{ href: "/admin/team", label: "Team & access", icon: <FiUsers />, resource: "team" },
 ];
 
@@ -71,6 +78,8 @@ export default function AdminRail({ items, activeHref, user, perms, logoUrl, onS
 	// Hide any section the signed-in person cannot read. The server enforces
 	// access regardless; this keeps the rail honest about what they can open.
 	const visible = items.filter((item) => can(perms, item.resource, "read"));
+	const { data } = useSWR<{ counts: { newLeads: number } }>("/api/admin/overview", fetcher);
+	const waiting = data?.counts.newLeads ?? 0;
 
 	// On a phone the rail is a drawer. Close it whenever the route changes, so
 	// tapping a section navigates and dismisses the menu in one go.
@@ -115,25 +124,40 @@ export default function AdminRail({ items, activeHref, user, perms, logoUrl, onS
 				</div>
 
 				{visible.map((item) => {
-					const on = activeHref === item.href || activeHref.startsWith(`${item.href}/`);
+					const on =
+						activeHref === item.href || (item.href !== "/admin" && activeHref.startsWith(`${item.href}/`));
 					return (
-						<Link
-							key={item.href}
-							href={item.href}
-							className="rentry"
-							data-on={on}
-							aria-current={on ? "page" : undefined}
-						>
-							<span className="ic" aria-hidden="true">
-								{item.icon}
-							</span>
-							<span className="label">{item.label}</span>
-						</Link>
+						<Fragment key={item.href}>
+							{item.group && <span className="group">{item.group}</span>}
+							<Link
+								href={item.href}
+								className="rentry"
+								data-on={on}
+								aria-current={on ? "page" : undefined}
+							>
+								<span className="ic" aria-hidden="true">
+									{item.icon}
+								</span>
+								<span className="label">{item.label}</span>
+								{item.href === "/admin/leads" && waiting > 0 && (
+									<span className="count">
+										{waiting}
+										<span className="sr"> new</span>
+									</span>
+								)}
+							</Link>
+						</Fragment>
 					);
 				})}
 
 				<div className="spacer" />
 
+				<a className="rentry" href="/" target="_blank" rel="noopener">
+					<span className="ic" aria-hidden="true">
+						<FiExternalLink />
+					</span>
+					<span className="label">View your site</span>
+				</a>
 				<div className="ruser">
 					<span className="av" aria-hidden="true">
 						{initials(user.name, user.email)}

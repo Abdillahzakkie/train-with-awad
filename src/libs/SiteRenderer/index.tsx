@@ -206,11 +206,13 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 			return (
 				<Section eyebrow={str(f, "eyebrow")} title={str(f, "title")}>
 					<Grid $cols={layout.featureCols ?? 3}>
-						{points.map((item) => (
-							<Card key={item.title} icon title={item.title}>
-								<p>{item.body}</p>
-							</Card>
-						))}
+						{points
+							.filter((item) => item.title || item.body)
+							.map((item) => (
+								<Card key={item.title} icon title={item.title}>
+									<p>{item.body}</p>
+								</Card>
+							))}
 					</Grid>
 				</Section>
 			);
@@ -220,9 +222,11 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 			return (
 				<Section>
 					<Grid $cols={3}>
-						{list<{ value: string; label: string }>(f, "items").map((stat) => (
-							<Stat key={stat.label} value={stat.value} label={stat.label} />
-						))}
+						{list<{ value: string; label: string }>(f, "items")
+							.filter((stat) => stat.value || stat.label)
+							.map((stat) => (
+								<Stat key={stat.label} value={stat.value} label={stat.label} />
+							))}
 					</Grid>
 				</Section>
 			);
@@ -302,7 +306,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 						{collections.testimonials.map((item) => (
 							<Quote
 								key={item.id}
-								stars={item.rating ?? undefined}
+								stars={item.rating || undefined}
 								name={item.name}
 								meta={item.detail}
 								avatar={initials(item.name)}

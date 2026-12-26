@@ -1,30 +1,33 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useMemo, useState } from "react";
+import { FiArrowDown, FiArrowUp, FiChevronRight, FiExternalLink, FiTrash2 } from "react-icons/fi";
 import { api } from "@/constants";
+import { useAdmin, useUnsavedWarning } from "@/libs/adminContext";
 import {
 	AdminButton,
-	AdminCard,
 	AdminField,
 	AdminInput,
 	AdminNotice,
+	AdminSaveBar,
 	AdminSelect,
 	AdminTextarea,
 	AdminToggle,
 	PageHeader,
 } from "@/libs/adminUi";
 import MediaField from "@/libs/MediaField";
-import type { ISiteSection, SiteContentData } from "@/types";
-import { ArrayGroupStyled, EditorStyled, FieldsStyled, PickerStyled, SectionHeadStyled } from "./styled";
+import type { ISitePage, ISiteSection, SiteContentData } from "@/types";
+import { EditorStyled, ListStyled, PanelStyled } from "./styled";
 
 interface IProps {
 	// The current content, read server-side and passed in so the editor opens
 	// filled rather than empty. Saving PUTs the whole edited copy back.
 	initial: SiteContentData;
+	// The page to open first, from a link elsewhere in the admin.
+	startOn?: string;
 }
-
-type TStatus = "idle" | "saving" | "saved" | "error";
 
 // Friendly page names for the picker, in the order a person reads the site.
 const PAGE_LABELS: Record<string, string> = {
@@ -57,15 +60,27 @@ const SECTION_NAMES: Record<string, string> = {
 	features: "Features",
 	stats: "Stats",
 	priceCard: "Price card",
-	legalBody: "Legal body",
+	legalBody: "Legal text",
 };
+
+// Sections that show a list kept on its own admin page.
+const LIST_PAGES: Record<string, { href: string; label: string }> = {
+	plans: { href: "/admin/plans", label: "Coaching plans" },
+	ebookTeaser: { href: "/admin/ebooks", label: "Ebooks" },
+	ebookList: { href: "/admin/ebooks", label: "Ebooks" },
+	quotes: { href: "/admin/testimonials", label: "Testimonials" },
+	faqList: { href: "/admin/faq", label: "FAQ" },
+};
+
+// Where each page lives on the public site, when that is not /<slug>.
+const PAGE_PATHS: Record<string, string> = { home: "/", contact: "/apply", testimonials: "/results" };
 
 // Readable labels for the common field keys; anything else is humanised.
 const FIELD_LABELS: Record<string, string> = {
-	eyebrow: "Eyebrow",
+	eyebrow: "Small line above the title",
 	title: "Title",
-	lede: "Intro line",
-	sub: "Subtitle",
+	lede: "Opening text",
+	sub: "Line under the title",
 	body: "Body text",
 	ctaLabel: "Button label",
 	ctaHref: "Button link",
@@ -75,6 +90,11 @@ const FIELD_LABELS: Record<string, string> = {
 	value: "Number",
 	label: "Label",
 	name: "Name",
+	items: "Items",
+	points: "Points",
+	steps: "Steps",
+	packages: "Packages",
+	sections: "Sections",
 	note: "Small text",
 	image: "Image or video",
 	imageAlt: "Image or video description",
@@ -89,6 +109,9 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const FIELD_HINTS: Record<string, string> = {
+	ctaHref: "A page on your site, such as /apply, or a full link.",
+	linkHref: "A page on your site, such as /apply, or a full link.",
+	nextStart: "People choose this or “Later” when they apply.",
 	homeRegion: "Shown to visitors only when you have pricing zones.",
 	imageAlt: "Read out to people who can't see it.",
 	alt: "Read out to people who can't see it.",
@@ -112,9 +135,26 @@ function sectionName(type: string) {
 	return SECTION_NAMES[type] ?? humanise(type);
 }
 
-export default function AdminContentWrapper({ initial }: IProps) {
-	const [content, setContent] = useState<SiteContentData>(() => structuredClone(initial));
-	const [status, setStatus] = useState<TStatus>("idle");
+type TPath = (string | number)[];
+type TItem = Record<string, unknown>;
+
+/** A new list entry with the same fields as `item`, empty but for the button text. */
+function blankLike(item: TItem): TItem {
+	return Object.fromEntries(
+		Object.entries(item).map(([key, value]) => [
+			key,
+			typeof value === "string" && key !== "ctaLabel" ? "" : structuredClone(value),
+		]),
+	);
+}
+
+export default function AdminContentWrapper({ initial, startOn }: IProps) {
+	const router = useRouter();
+	const { canEdit, toast } = useAdmin();
+	const editable = canEdit("content");
+	const [saved, setSaved] = useState(initial);
+	const [content, setContent] = useState(initial);
+	const [saving, setSaving] = useState(false);
 	const [open, setOpen] = useState<Record<string, boolean>>({});
 
 	// Pages in reading order, with any unlisted page appended.
@@ -123,17 +163,18 @@ export default function AdminContentWrapper({ initial }: IProps) {
 		const extra = Object.keys(content.pages).filter((s) => !PAGE_ORDER.includes(s));
 		return [...known, ...extra];
 	}, [content.pages]);
+	const [slug, setSlug] = useState(startOn && startOn in initial.pages ? startOn : (slugs[0] ?? ""));
 
-	const [slug, setSlug] = useState(() => {
-		const known = PAGE_ORDER.filter((s) => s in initial.pages);
-		return known[0] ?? Object.keys(initial.pages)[0] ?? "";
-	});
+	const changed = useMemo(
+		() => slugs.filter((s) => JSON.stringify(content.pages[s]) !== JSON.stringify(saved.pages[s])),
+		[slugs, content, saved],
+	);
+	useUnsavedWarning(changed.length > 0);
 
 	const page = content.pages[slug];
 
 	/** Edit the draft through a mutating updater on a structured clone. */
 	function mutate(fn: (draft: SiteContentData) => void) {
-		setStatus("idle");
 		setContent((prev) => {
 			const next = structuredClone(prev);
 			fn(next);
@@ -141,241 +182,356 @@ export default function AdminContentWrapper({ initial }: IProps) {
 		});
 	}
 
-	/** Set one string field inside a section, addressed by its path in `fields`. */
-	function editField(sectionId: string, path: (string | number)[], value: string) {
+	function mutatePage(fn: (draft: ISitePage) => void) {
 		mutate((d) => {
-			const section = d.pages[slug]?.sections.find((s) => s.id === sectionId);
-			if (!section) return;
-			// biome-ignore lint/suspicious/noExplicitAny: walking a free-form fields tree by path.
-			let node: any = section.fields;
-			for (let i = 0; i < path.length - 1; i++) node = node[path[i]];
-			node[path[path.length - 1]] = value;
+			const draft = d.pages[slug];
+			if (draft) fn(draft);
 		});
 	}
 
-	function setVisible(sectionId: string, visible: boolean) {
-		mutate((d) => {
-			const s = d.pages[slug]?.sections.find((x) => x.id === sectionId);
-			if (s) s.visible = visible;
+	/** Change the value at `path` inside a section's fields. */
+	function edit(sectionId: string, path: TPath, change: (value: unknown) => unknown) {
+		mutatePage((d) => {
+			const target = d.sections.find((s) => s.id === sectionId);
+			if (!target) return;
+			// biome-ignore lint/suspicious/noExplicitAny: walking a free-form fields tree by path.
+			let node: any = target.fields;
+			for (const key of path.slice(0, -1)) node = node[key];
+			const last = path[path.length - 1];
+			node[last] = change(node[last]);
 		});
 	}
 
 	/** Move a section up or down by swapping its order with its neighbour's. */
-	function move(sectionId: string, dir: "up" | "down") {
-		mutate((d) => {
-			const sorted = [...(d.pages[slug]?.sections ?? [])].sort((a, b) => a.order - b.order);
+	function moveSection(sectionId: string, dir: -1 | 1) {
+		mutatePage((d) => {
+			const sorted = [...d.sections].sort((a, b) => a.order - b.order);
 			const i = sorted.findIndex((s) => s.id === sectionId);
-			const j = dir === "up" ? i - 1 : i + 1;
-			if (i < 0 || j < 0 || j >= sorted.length) return;
-			const tmp = sorted[i].order;
-			sorted[i].order = sorted[j].order;
-			sorted[j].order = tmp;
+			const other = sorted[i + dir];
+			if (i < 0 || !other) return;
+			[sorted[i].order, other.order] = [other.order, sorted[i].order];
 		});
 	}
 
 	async function save() {
-		setStatus("saving");
+		setSaving(true);
+		const sent = content;
 		try {
-			await api().put("/api/admin/content", { data: content });
-			setStatus("saved");
+			await api().put("/api/admin/content", { data: sent });
+			setSaved(sent);
+			// Drop the router's cached copy, or coming back here would show the old text.
+			router.refresh();
+			toast("Saved. Your changes are live on the site.");
 		} catch {
-			setStatus("error");
+			toast("Your changes didn't save. Check your connection and try again.", "danger");
+		} finally {
+			setSaving(false);
 		}
 	}
 
-	function renderValue(sectionId: string, path: (string | number)[], value: unknown): ReactNode {
+	function renderList(sectionId: string, path: TPath, items: TItem[]) {
 		const key = String(path[path.length - 1]);
-		const id = `${sectionId}-${path.join("-")}`;
-
-		if (key === "image" && typeof value === "string") {
-			return (
-				<MediaField
-					key={id}
-					id={id}
-					label={fieldLabel(key)}
-					value={value}
-					onChange={(url) => editField(sectionId, path, url)}
-				/>
-			);
-		}
-
-		if (typeof value === "string") {
-			const long = LONG_FIELDS.includes(key) || value.length > 60;
-			return (
-				<AdminField key={id} label={fieldLabel(key)} htmlFor={id} hint={FIELD_HINTS[key]}>
-					{long ? (
-						<AdminTextarea
-							id={id}
-							rows={Math.min(14, Math.max(3, Math.ceil(value.length / 80)))}
-							value={value}
-							onChange={(e) => editField(sectionId, path, e.target.value)}
-						/>
-					) : (
-						<AdminInput
-							id={id}
-							value={value}
-							onChange={(e) => editField(sectionId, path, e.target.value)}
-						/>
-					)}
-				</AdminField>
-			);
-		}
-
-		if (Array.isArray(value)) {
-			return (
-				<ArrayGroupStyled key={id}>
-					<span className="legend">{fieldLabel(key)}</span>
-					{value.map((item, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: list order is fixed; items are not reordered here.
-						<div className="item" key={i}>
-							<span className="item-label">
-								{singular(key)} {i + 1}
-							</span>
-							{item && typeof item === "object"
-								? Object.entries(item as Record<string, unknown>).map(([k, v]) =>
-										renderValue(sectionId, [...path, i, k], v),
-									)
-								: null}
-						</div>
-					))}
-				</ArrayGroupStyled>
-			);
-		}
-
-		// Numbers, booleans, and nested objects are left untouched and round-trip
-		// unchanged on save; the editor only exposes text.
-		return null;
-	}
-
-	function renderSection(section: ISiteSection) {
-		const isOpen = open[section.id] ?? false;
-		const title = typeof section.fields.title === "string" ? section.fields.title : undefined;
-		const fieldKeys = Object.keys(section.fields);
+		const one = singular(key);
+		const change = (fn: (list: TItem[]) => TItem[]) =>
+			edit(sectionId, path, (value) => fn([...(value as TItem[])]));
+		const swap = (i: number, j: number) =>
+			change((list) => {
+				[list[i], list[j]] = [list[j], list[i]];
+				return list;
+			});
 
 		return (
-			<AdminCard key={section.id}>
-				<SectionHeadStyled data-hidden={!section.visible}>
-					<div className="meta">
-						<span className="name">{sectionName(section.type)}</span>
-						{title && <span className="hint">{title}</span>}
-					</div>
-					<div className="controls">
-						<AdminButton
-							aria-label={`Move ${sectionName(section.type)} up`}
-							onClick={() => move(section.id, "up")}
-						>
-							Up
-						</AdminButton>
-						<AdminButton
-							aria-label={`Move ${sectionName(section.type)} down`}
-							onClick={() => move(section.id, "down")}
-						>
-							Down
-						</AdminButton>
-						<AdminToggle
-							label="Shown on site"
-							checked={section.visible}
-							onChange={(next) => setVisible(section.id, next)}
-						/>
-						<AdminButton
-							variant="secondary"
-							aria-expanded={isOpen}
-							onClick={() => setOpen((o) => ({ ...o, [section.id]: !isOpen }))}
-						>
-							{isOpen ? "Close" : "Edit"}
-						</AdminButton>
-					</div>
-				</SectionHeadStyled>
-
-				{isOpen && (
-					<FieldsStyled>
-						{fieldKeys.length === 0 ? (
-							<AdminNotice tone="info">This list is edited on its own page.</AdminNotice>
-						) : (
-							fieldKeys.map((key) => renderValue(section.id, [key], section.fields[key]))
-						)}
-					</FieldsStyled>
-				)}
-			</AdminCard>
+			<ListStyled key={path.join("-")}>
+				<legend>{fieldLabel(key)}</legend>
+				{items.map((item, i) => {
+					const name = `${one} ${i + 1}`;
+					return (
+						// biome-ignore lint/suspicious/noArrayIndexKey: entries have no id, and every field is controlled.
+						<div className="item" key={i}>
+							<div className="item-head">
+								<span>{name}</span>
+								<AdminButton
+									size="icon"
+									aria-label={`Move ${name} up`}
+									title="Move up"
+									disabled={i === 0}
+									onClick={() => swap(i, i - 1)}
+								>
+									<FiArrowUp aria-hidden="true" />
+								</AdminButton>
+								<AdminButton
+									size="icon"
+									aria-label={`Move ${name} down`}
+									title="Move down"
+									disabled={i === items.length - 1}
+									onClick={() => swap(i, i + 1)}
+								>
+									<FiArrowDown aria-hidden="true" />
+								</AdminButton>
+								<AdminButton
+									size="icon"
+									aria-label={`Remove ${name}`}
+									// The last one is the pattern for new ones; hide the section instead.
+									title={items.length === 1 ? "Hide the section to remove the last one" : "Remove"}
+									disabled={items.length === 1}
+									onClick={() => change((list) => list.filter((_, at) => at !== i))}
+								>
+									<FiTrash2 aria-hidden="true" />
+								</AdminButton>
+							</div>
+							{Object.entries(item).map(([k, v]) => renderValue(sectionId, [...path, i, k], v))}
+						</div>
+					);
+				})}
+				<div>
+					<AdminButton onClick={() => change((list) => [...list, blankLike(list[list.length - 1])])}>
+						Add another
+					</AdminButton>
+				</div>
+			</ListStyled>
 		);
 	}
 
-	if (!page) {
-		return <AdminNotice tone="danger">No content to edit.</AdminNotice>;
+	function renderValue(sectionId: string, path: TPath, value: unknown): ReactNode {
+		const key = String(path[path.length - 1]);
+		const id = `${sectionId}-${path.join("-")}`;
+
+		if (Array.isArray(value)) {
+			const items = value.filter((item) => item && typeof item === "object");
+			return items.length ? renderList(sectionId, path, items) : null;
+		}
+		// Numbers, booleans, and nested objects round-trip unchanged on save; the
+		// editor only exposes text.
+		if (typeof value !== "string") return null;
+
+		const set = (next: string) => edit(sectionId, path, () => next);
+		if (key === "image") {
+			return <MediaField key={id} id={id} label={fieldLabel(key)} value={value} onChange={set} />;
+		}
+		const long = LONG_FIELDS.includes(key) || value.length > 60;
+		return (
+			<AdminField key={id} label={fieldLabel(key)} htmlFor={id} hint={FIELD_HINTS[key]}>
+				{long ? (
+					<AdminTextarea
+						id={id}
+						rows={Math.min(14, Math.max(3, Math.ceil(value.length / 80)))}
+						value={value}
+						onChange={(e) => set(e.target.value)}
+					/>
+				) : (
+					<AdminInput id={id} value={value} onChange={(e) => set(e.target.value)} />
+				)}
+			</AdminField>
+		);
 	}
 
-	const sections = [...page.sections].sort((a, b) => a.order - b.order);
+	function renderSection(section: ISiteSection, i: number, all: ISiteSection[]) {
+		const name = sectionName(section.type);
+		const title = typeof section.fields.title === "string" ? section.fields.title : "";
+		const listPage = LIST_PAGES[section.type];
+		return (
+			<Panel
+				key={`${slug}-${section.id}`}
+				id={`${slug}-${section.id}`}
+				name={name}
+				detail={title}
+				muted={!section.visible}
+				isOpen={open[`${slug}-${section.id}`] ?? false}
+				onToggle={(next) => setOpen((o) => ({ ...o, [`${slug}-${section.id}`]: next }))}
+				editable={editable}
+				controls={
+					<>
+						<div className="state">
+							<AdminToggle
+								label={section.visible ? "Shown" : "Hidden"}
+								ariaLabel={`Show ${name} on the page`}
+								checked={section.visible}
+								disabled={!editable}
+								onChange={(next) =>
+									mutatePage((d) => {
+										const target = d.sections.find((s) => s.id === section.id);
+										if (target) target.visible = next;
+									})
+								}
+							/>
+						</div>
+						<AdminButton
+							size="icon"
+							aria-label={`Move ${name} up`}
+							title="Move up"
+							disabled={!editable || i === 0}
+							onClick={() => moveSection(section.id, -1)}
+						>
+							<FiArrowUp aria-hidden="true" />
+						</AdminButton>
+						<AdminButton
+							size="icon"
+							aria-label={`Move ${name} down`}
+							title="Move down"
+							disabled={!editable || i === all.length - 1}
+							onClick={() => moveSection(section.id, 1)}
+						>
+							<FiArrowDown aria-hidden="true" />
+						</AdminButton>
+					</>
+				}
+			>
+				{Object.entries(section.fields).map(([key, value]) => renderValue(section.id, [key], value))}
+				{listPage && (
+					<p>
+						The list in this section comes from <Link href={listPage.href}>{listPage.label}</Link>.
+					</p>
+				)}
+			</Panel>
+		);
+	}
+
+	if (!page) return <AdminNotice tone="danger">No content to edit.</AdminNotice>;
+
+	const pageName = (s: string) => PAGE_LABELS[s] ?? humanise(s);
 
 	return (
-		<EditorStyled>
+		<>
 			<PageHeader
-				title="Site content"
-				subtitle="Edit the words on each page and the order the sections appear in. One save updates the whole site."
-				action={
-					<AdminButton variant="primary" onClick={save} disabled={status === "saving"}>
-						{status === "saving" ? "Saving…" : "Save changes"}
-					</AdminButton>
+				title="Pages"
+				subtitle={
+					editable
+						? "Choose a page, open a section to change it, then save. Nothing changes on your site until you save."
+						: "You can look at the pages here, but not change them."
 				}
 			/>
 
-			{status === "saved" && (
-				<AdminNotice tone="ok" onDismiss={() => setStatus("idle")}>
-					Your changes are saved and live on the site.
-				</AdminNotice>
-			)}
-			{status === "error" && (
-				<AdminNotice tone="danger">
-					Your changes could not be saved.{" "}
-					<AdminButton variant="danger" onClick={save}>
-						Try again
-					</AdminButton>
-				</AdminNotice>
-			)}
+			<EditorStyled>
+				<nav className="pages" aria-label="Pages of your site">
+					{slugs.map((s) => (
+						<button
+							key={s}
+							type="button"
+							aria-current={s === slug ? "true" : undefined}
+							onClick={() => setSlug(s)}
+						>
+							{pageName(s)}
+							{changed.includes(s) && <span className="edited">Edited</span>}
+						</button>
+					))}
+				</nav>
+				<div className="page-select">
+					<AdminField label="Page" htmlFor="content-page">
+						<AdminSelect
+							id="content-page"
+							value={slug}
+							onChange={setSlug}
+							options={slugs.map((s) => ({
+								value: s,
+								label: changed.includes(s) ? `${pageName(s)} (edited)` : pageName(s),
+							}))}
+						/>
+					</AdminField>
+				</div>
 
-			<PickerStyled>
-				<AdminField label="Page" htmlFor="content-page">
-					<AdminSelect
-						id="content-page"
-						value={slug}
-						onChange={setSlug}
-						options={slugs.map((s) => ({ value: s, label: PAGE_LABELS[s] ?? humanise(s) }))}
-					/>
-				</AdminField>
-			</PickerStyled>
+				<div className="sections">
+					<div className="page-head">
+						<h2>{pageName(slug)}</h2>
+						<AdminButton as="a" href={PAGE_PATHS[slug] ?? `/${slug}`} target="_blank" rel="noopener">
+							View page
+							<FiExternalLink aria-hidden="true" />
+						</AdminButton>
+					</div>
 
-			<AdminCard title="Page details">
-				<AdminField label="Browser tab title" htmlFor="meta-title">
-					<AdminInput
-						id="meta-title"
-						value={page.metaTitle}
-						onChange={(e) =>
-							mutate((d) => {
-								const p = d.pages[slug];
-								if (p) p.metaTitle = e.target.value;
-							})
-						}
-					/>
-				</AdminField>
-				<AdminField
-					label="Search description"
-					htmlFor="meta-description"
-					hint="Shown under the page title in search results."
+					{[...page.sections].sort((a, b) => a.order - b.order).map(renderSection)}
+
+					<Panel
+						id={`${slug}-search`}
+						name="Google and browser tab"
+						detail={page.metaTitle}
+						isOpen={open.search ?? false}
+						onToggle={(next) => setOpen((o) => ({ ...o, search: next }))}
+						editable={editable}
+					>
+						<AdminField
+							label="Page title"
+							htmlFor="meta-title"
+							hint="Shown on the browser tab and as the headline in Google."
+						>
+							<AdminInput
+								id="meta-title"
+								value={page.metaTitle}
+								onChange={(e) => {
+									const { value } = e.target;
+									mutatePage((d) => {
+										d.metaTitle = value;
+									});
+								}}
+							/>
+						</AdminField>
+						<AdminField
+							label="Search description"
+							htmlFor="meta-description"
+							hint="The short text under the headline in Google. Aim for one or two sentences."
+						>
+							<AdminTextarea
+								id="meta-description"
+								rows={3}
+								value={page.metaDescription}
+								onChange={(e) => {
+									const { value } = e.target;
+									mutatePage((d) => {
+										d.metaDescription = value;
+									});
+								}}
+							/>
+						</AdminField>
+					</Panel>
+				</div>
+			</EditorStyled>
+
+			<AdminSaveBar
+				dirty={changed.length > 0}
+				saving={saving}
+				onSave={save}
+				onDiscard={() => setContent(saved)}
+			/>
+		</>
+	);
+}
+
+interface IPanelProps {
+	id: string;
+	name: string;
+	detail?: string;
+	muted?: boolean;
+	isOpen: boolean;
+	onToggle: (next: boolean) => void;
+	editable: boolean;
+	controls?: ReactNode;
+	children: ReactNode;
+}
+
+// One section of the page: its name opens it, and its fields sit underneath.
+function Panel({ id, name, detail, muted, isOpen, onToggle, editable, controls, children }: IPanelProps) {
+	return (
+		<PanelStyled data-muted={muted}>
+			<div className="panel-head">
+				<button
+					type="button"
+					className="panel-name"
+					aria-expanded={isOpen}
+					aria-controls={`${id}-fields`}
+					onClick={() => onToggle(!isOpen)}
 				>
-					<AdminTextarea
-						id="meta-description"
-						rows={3}
-						value={page.metaDescription}
-						onChange={(e) =>
-							mutate((d) => {
-								const p = d.pages[slug];
-								if (p) p.metaDescription = e.target.value;
-							})
-						}
-					/>
-				</AdminField>
-			</AdminCard>
-
-			{sections.map(renderSection)}
-		</EditorStyled>
+					<FiChevronRight aria-hidden="true" />
+					<span>
+						<span className="name">{name}</span>
+						{detail && <span className="detail">{detail}</span>}
+					</span>
+				</button>
+				{controls && <div className="panel-controls">{controls}</div>}
+			</div>
+			{isOpen && (
+				<fieldset id={`${id}-fields`} className="panel-fields" disabled={!editable}>
+					{children}
+				</fieldset>
+			)}
+		</PanelStyled>
 	);
 }

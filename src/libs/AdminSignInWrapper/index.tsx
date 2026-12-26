@@ -7,11 +7,9 @@ import BrandLogo from "@/components/BrandLogo";
 import { AdminButton, AdminField, AdminInput, AdminNotice } from "@/libs/adminUi";
 import { SignCard, SignInShell } from "./styled";
 
-// Passkey-first sign-in: one big primary action, with email and password as a
-// collapsible fallback.
+// Two ways in, both in view: a passkey, or an email and password.
 export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 	const router = useRouter();
-	const [showPassword, setShowPassword] = useState(false);
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
@@ -44,7 +42,6 @@ export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 			// A person who dismisses the prompt throws NotAllowedError — not worth an error.
 			if ((e as Error).name !== "NotAllowedError") {
 				setError("Passkeys are not available on this device. Use your email and password instead.");
-				setShowPassword(true);
 			}
 		} finally {
 			setBusy(false);
@@ -80,7 +77,7 @@ export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 				</div>
 				<div>
 					<h1>Sign in to the admin</h1>
-					<p className="lede">Manage your pages, ebooks, enquiries, and orders.</p>
+					<p className="lede">Manage your pages, ebooks and enquiries.</p>
 				</div>
 
 				{error && <AdminNotice tone="danger">{error}</AdminNotice>}
@@ -88,44 +85,37 @@ export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 				<AdminButton variant="primary" size="lg" block onClick={signInWithPasskey} disabled={busy}>
 					{busy ? "Signing in…" : "Sign in with a passkey"}
 				</AdminButton>
-				<p className="passkey-hint">
-					A passkey signs you in with your fingerprint, face, or device PIN — no password to remember.
-				</p>
+				<p className="passkey-hint">Use this if you've added this device under Settings.</p>
 
-				{!showPassword && (
-					<button type="button" className="alt" onClick={() => setShowPassword(true)}>
-						Use email and password instead
-					</button>
-				)}
-
-				{showPassword && (
-					<div className="pw-form">
-						<AdminField label="Email" htmlFor="si-email" required>
-							<AdminInput
-								id="si-email"
-								type="email"
-								autoComplete="email"
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
-							/>
-						</AdminField>
-						<AdminField label="Password" htmlFor="si-password" required>
-							<AdminInput
-								id="si-password"
-								type="password"
-								autoComplete="current-password"
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
-								onKeyDown={(e) => {
-									if (e.key === "Enter") signInWithPassword();
-								}}
-							/>
-						</AdminField>
-						<AdminButton variant="secondary" size="lg" block onClick={signInWithPassword} disabled={busy}>
-							{busy ? "Signing in…" : "Sign in"}
-						</AdminButton>
-					</div>
-				)}
+				<form
+					className="pw-form"
+					onSubmit={(e) => {
+						e.preventDefault();
+						signInWithPassword();
+					}}
+				>
+					<AdminField label="Email" htmlFor="si-email" required>
+						<AdminInput
+							id="si-email"
+							type="email"
+							autoComplete="email"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+						/>
+					</AdminField>
+					<AdminField label="Password" htmlFor="si-password" required>
+						<AdminInput
+							id="si-password"
+							type="password"
+							autoComplete="current-password"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+						/>
+					</AdminField>
+					<AdminButton type="submit" size="lg" block disabled={busy}>
+						{busy ? "Signing in…" : "Sign in"}
+					</AdminButton>
+				</form>
 			</SignCard>
 		</SignInShell>
 	);

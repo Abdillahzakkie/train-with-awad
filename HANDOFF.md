@@ -58,6 +58,10 @@ With a placeholder key, email sends are logged instead of sent.
   header, and swaps the online coaching prices by package name. Admin: Pricing
   zones, under the coaching plans permission. The FAQ and terms still quote the
   main prices.
+- Admin lists (ebooks, testimonials, FAQ, plans, zones) are one screen,
+  `libs/AdminCollection`; each page supplies its fields and checks. Pages and
+  Settings save through one bar, `AdminSaveBar`. `libs/adminContext` holds who is
+  signed in, what they may change, and the message shown after an action.
 - `src/styles` — design tokens in `global.ts`, JS-read values in `colors.ts`.
 
 ## Testing notes

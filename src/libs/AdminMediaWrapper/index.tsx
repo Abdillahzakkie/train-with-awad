@@ -1,135 +1,211 @@
 "use client";
 
-import { type ChangeEvent, useRef, useState } from "react";
+import { type DragEvent, useRef, useState } from "react";
+import { FiTrash2 } from "react-icons/fi";
 import useSWR from "swr";
 import Media from "@/components/Media";
 import { api, fetcher } from "@/constants";
 import { UPLOAD_ACCEPT } from "@/constants/media";
-import { AdminButton, AdminEmpty, AdminGridStyled, AdminModal, AdminNotice, PageHeader } from "@/libs/adminUi";
+import { useAdmin } from "@/libs/adminContext";
+import { AdminButton, AdminEmpty, AdminModal, AdminNotice, AdminTabs, PageHeader } from "@/libs/adminUi";
 import { uploadMedia } from "@/libs/uploadMedia";
 import type { IStorageObject } from "@/types";
-import { MediaTileStyled } from "./styled";
+import { DropStyled, MediaGridStyled } from "./styled";
+
+type TFilter = "all" | "image" | "video";
 
 // The stored key is `uploads/<timestamp>-<name>`; show the original name.
 function fileName(key: string): string {
 	return key.replace(/^uploads\//, "").replace(/^\d+-/, "");
 }
 
+function fileSize(bytes: number): string {
+	return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 export default function AdminMediaWrapper() {
-	const { data, isLoading, mutate } = useSWR<{ items: IStorageObject[] }>("/api/admin/upload", fetcher);
+	const {
+		data,
+		isLoading,
+		error: loadError,
+		mutate,
+	} = useSWR<{ items: IStorageObject[] }>("/api/admin/upload", fetcher);
+	const { canEdit, toast } = useAdmin();
+	const editable = canEdit("media");
 	const media = (data?.items ?? []).filter((item) => item.kind !== "file");
 
 	const fileRef = useRef<HTMLInputElement>(null);
-	const [percent, setPercent] = useState<number | null>(null);
-	const uploading = percent !== null;
-	const [error, setError] = useState("");
-	const [copied, setCopied] = useState<string | null>(null);
+	const [filter, setFilter] = useState<TFilter>("all");
+	const [progress, setProgress] = useState("");
+	const [errors, setErrors] = useState<string[]>([]);
+	const [over, setOver] = useState(false);
 	const [removing, setRemoving] = useState<IStorageObject | null>(null);
-	const [busy, setBusy] = useState(false);
 
-	const pickFile = () => fileRef.current?.click();
+	const shown = media.filter((item) => filter === "all" || item.kind === filter);
+	const count = (kind: TFilter) => media.filter((item) => item.kind === kind).length;
 
-	const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		e.target.value = ""; // Let the same file be chosen again after an error.
-		if (!file) return;
-		setError("");
-		setPercent(0);
-		try {
-			await uploadMedia(file, setPercent);
-			await mutate();
-		} catch (e) {
-			setError((e as Error).message);
-		} finally {
-			setPercent(null);
+	const upload = async (files: File[]) => {
+		if (!files.length || progress) return;
+		const failed: string[] = [];
+		setErrors([]);
+		for (const [i, file] of files.entries()) {
+			const which = files.length > 1 ? ` ${i + 1} of ${files.length}` : "";
+			setProgress(`Uploading${which}…`);
+			try {
+				await uploadMedia(file, (percent) => setProgress(`Uploading${which}… ${percent}%`));
+			} catch (e) {
+				// One bad file does not stop the rest.
+				failed.push(`${file.name}: ${(e as Error).message}`);
+			}
 		}
+		await mutate().catch(() => undefined);
+		setProgress("");
+		setErrors(failed);
+		const done = files.length - failed.length;
+		if (done) toast(done === 1 ? "Uploaded." : `${done} files uploaded.`);
 	};
 
 	const copyLink = async (item: IStorageObject) => {
 		try {
 			await navigator.clipboard.writeText(item.url);
-			setCopied(item.key);
-			setTimeout(() => setCopied((current) => (current === item.key ? null : current)), 2000);
+			toast("Link copied.");
 		} catch {
-			setError("Couldn't copy the link. Open it and copy its address instead.");
+			toast("Couldn't copy the link.", "danger");
 		}
 	};
 
 	const confirmRemove = async () => {
 		if (!removing) return;
-		setBusy(true);
+		setRemoving(null);
 		try {
 			await api().delete("/api/admin/upload", { data: { key: removing.key } });
 			await mutate();
-			setRemoving(null);
+			toast("Deleted.");
 		} catch {
-			setError("Couldn't delete that file. Try again.");
-		} finally {
-			setBusy(false);
+			toast("Couldn't delete that file. Try again.", "danger");
 		}
+	};
+
+	const onDrop = (e: DragEvent) => {
+		e.preventDefault();
+		setOver(false);
+		upload([...e.dataTransfer.files]);
 	};
 
 	return (
 		<>
 			<PageHeader
-				title="Media"
-				subtitle="Images and videos you can use across the site. Videos: MP4 or WebM, up to 100 MB."
-				action={
-					<AdminButton variant="primary" onClick={pickFile} disabled={uploading}>
-						{uploading ? `Uploading… ${percent}%` : "Upload"}
-					</AdminButton>
-				}
+				title="Images & videos"
+				subtitle="Everything you've uploaded. To use one, open the page or ebook you want it on and choose it there."
 			/>
 
-			<input ref={fileRef} type="file" accept={UPLOAD_ACCEPT} hidden onChange={onFile} />
-
-			{error && (
-				<AdminNotice tone="danger" onDismiss={() => setError("")}>
-					{error}
-				</AdminNotice>
+			{editable && (
+				<DropStyled
+					data-over={over}
+					onDragOver={(e) => {
+						e.preventDefault();
+						setOver(true);
+					}}
+					onDragLeave={() => setOver(false)}
+					onDrop={onDrop}
+				>
+					<AdminButton variant="primary" onClick={() => fileRef.current?.click()} disabled={progress !== ""}>
+						{progress || "Upload files"}
+					</AdminButton>
+					<p>Or drop them here. Images, and MP4 or WebM videos up to 100 MB each.</p>
+					<input
+						ref={fileRef}
+						type="file"
+						accept={UPLOAD_ACCEPT}
+						multiple
+						hidden
+						onChange={(e) => {
+							const files = [...(e.target.files ?? [])];
+							e.target.value = ""; // Let the same file be chosen again after an error.
+							upload(files);
+						}}
+					/>
+				</DropStyled>
 			)}
 
-			{isLoading ? (
-				<AdminNotice tone="info">Loading media…</AdminNotice>
-			) : media.length === 0 ? (
-				<AdminEmpty title="No media yet" description="Upload one to use it on the site.">
-					<AdminButton variant="primary" onClick={pickFile} disabled={uploading}>
-						{uploading ? `Uploading… ${percent}%` : "Upload"}
-					</AdminButton>
-				</AdminEmpty>
+			{errors.map((message) => (
+				<AdminNotice key={message} tone="danger">
+					{message}
+				</AdminNotice>
+			))}
+
+			{media.length > 0 && (
+				<AdminTabs<TFilter>
+					label="What to show"
+					value={filter}
+					onChange={setFilter}
+					options={[
+						{ value: "all", label: "All", count: media.length },
+						{ value: "image", label: "Images", count: count("image") },
+						{ value: "video", label: "Videos", count: count("video") },
+					]}
+				/>
+			)}
+
+			{loadError ? (
+				<AdminNotice tone="danger">Couldn't load your files. Refresh the page to try again.</AdminNotice>
+			) : isLoading ? (
+				<AdminNotice tone="info">Loading your files…</AdminNotice>
+			) : shown.length === 0 ? (
+				<AdminEmpty
+					title={media.length ? "None of these yet" : "Nothing uploaded yet"}
+					description="The images and videos you upload appear here."
+				/>
 			) : (
-				<AdminGridStyled $cols={3}>
-					{media.map((item) => (
-						<MediaTileStyled key={item.key}>
-							<Media src={item.url} alt={fileName(item.key)} />
-							<span className="name" title={fileName(item.key)}>
-								{fileName(item.key)}
-							</span>
-							<div className="actions">
-								<AdminButton variant="secondary" onClick={() => copyLink(item)}>
-									{copied === item.key ? "Copied" : "Copy link"}
-								</AdminButton>
-								<AdminButton variant="danger" onClick={() => setRemoving(item)}>
-									Delete
-								</AdminButton>
-							</div>
-						</MediaTileStyled>
-					))}
-				</AdminGridStyled>
+				<MediaGridStyled>
+					{shown.map((item) => {
+						const name = fileName(item.key);
+						return (
+							<li key={item.key}>
+								<Media src={item.url} alt={name} />
+								<span className="name" title={name}>
+									{name}
+								</span>
+								<span className="size">
+									{item.kind === "video" ? "Video" : "Image"} · {fileSize(item.size)}
+								</span>
+								<div className="actions">
+									<AdminButton aria-label={`Copy the link to ${name}`} onClick={() => copyLink(item)}>
+										Copy link
+									</AdminButton>
+									{editable && (
+										<AdminButton
+											size="icon"
+											aria-label={`Delete ${name}`}
+											title="Delete"
+											onClick={() => setRemoving(item)}
+										>
+											<FiTrash2 aria-hidden="true" />
+										</AdminButton>
+									)}
+								</div>
+							</li>
+						);
+					})}
+				</MediaGridStyled>
 			)}
 
 			<AdminModal
 				open={removing !== null}
+				small
 				title="Delete this file?"
 				confirmLabel="Delete"
-				cancelLabel="Keep"
+				cancelLabel="Keep it"
 				danger
-				busy={busy}
 				onConfirm={confirmRemove}
 				onCancel={() => setRemoving(null)}
 			>
-				{removing &&
-					`“${fileName(removing.key)}” will be removed. Any page using it shows a gap until you replace it.`}
+				{removing && (
+					<p>
+						“{fileName(removing.key)}” will be removed. Any page using it shows a gap until you choose
+						another. You can't undo this.
+					</p>
+				)}
 			</AdminModal>
 		</>
 	);

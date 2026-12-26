@@ -1,23 +1,40 @@
 "use client";
 
 import { useState } from "react";
+import { FiTrash2 } from "react-icons/fi";
 import useSWR from "swr";
 import { api, fetcher } from "@/constants";
+import { useAdmin } from "@/libs/adminContext";
 import {
-	AdminBadge,
 	AdminButton,
 	AdminField,
 	AdminInput,
 	AdminModal,
 	AdminNotice,
 	AdminSelect,
-	AdminTable,
 	AdminToggle,
 	PageHeader,
+	PairStyled,
+	RowsStyled,
 } from "@/libs/adminUi";
 
 type TRole = "Owner" | "Editor" | "Viewer";
-const ROLES: TRole[] = ["Owner", "Editor", "Viewer"];
+const ROLES: { value: TRole; label: string }[] = [
+	{ value: "Owner", label: "Owner" },
+	{ value: "Editor", label: "Editor" },
+	{ value: "Viewer", label: "Viewer" },
+];
+const ROLE_TEXT: Record<TRole, string> = {
+	Owner: "Can change everything, including settings and who has access.",
+	Editor: "Can change the website and read enquiries. Can't change settings or the team.",
+	Viewer: "Can look at everything but change nothing.",
+};
+
+// Long and random, from letters that can't be mistaken for one another.
+function randomPassword(): string {
+	const letters = "abcdefghjkmnpqrstuvwxyz23456789";
+	return [...crypto.getRandomValues(new Uint8Array(16))].map((n) => letters[n % letters.length]).join("");
+}
 
 interface IMember {
 	id: string;
@@ -40,61 +57,45 @@ function errMessage(err: unknown): string {
 	return e?.response?.data?.error ?? "Something went wrong. Try again.";
 }
 
+const BLANK: IInvite = { name: "", email: "", role: "Editor", password: "" };
+
 export default function AdminTeamWrapper() {
-	const { data, isLoading, mutate } = useSWR<{ items: IMember[] }>("/api/admin/team", fetcher);
+	const { data, isLoading, error, mutate } = useSWR<{ items: IMember[] }>("/api/admin/team", fetcher);
 	const members = data?.items ?? [];
-	const [notice, setNotice] = useState("");
+	const { email: myEmail, canEdit, toast } = useAdmin();
+	const editable = canEdit("team");
 	const [removing, setRemoving] = useState<IMember | null>(null);
 	const [invite, setInvite] = useState<IInvite | null>(null);
 	const [inviteError, setInviteError] = useState("");
 	const [busy, setBusy] = useState(false);
 
-	// Run a mutation, surface any refusal (such as the last-owner guard) as a
-	// friendly notice, and resync with the server either way.
-	const run = async (fn: () => Promise<void>) => {
-		setNotice("");
-		try {
-			await fn();
-		} catch (err) {
-			setNotice(errMessage(err));
-		} finally {
-			await mutate();
-		}
-	};
-
-	const changeRole = (member: IMember, role: TRole) =>
-		run(async () => {
-			await api().patch(`/api/admin/team/${member.id}`, { role });
-		});
-
-	const changeStatus = (member: IMember, active: boolean) =>
-		run(async () => {
-			await api().patch(`/api/admin/team/${member.id}`, { status: active ? "active" : "disabled" });
-		});
-
-	const confirmRemove = async () => {
-		if (!removing) return;
+	// Run a change, show any refusal (such as the last-owner guard), and resync
+	// with the server either way.
+	const run = async (action: () => Promise<unknown>, done: string) => {
 		setBusy(true);
-		setNotice("");
 		try {
-			await api().delete(`/api/admin/team/${removing.id}`);
-			setRemoving(null);
+			await action();
+			toast(done);
 		} catch (err) {
-			setNotice(errMessage(err));
-			setRemoving(null);
+			toast(errMessage(err), "danger");
 		} finally {
+			await mutate().catch(() => undefined);
 			setBusy(false);
-			await mutate();
 		}
 	};
 
-	const sendInvite = async () => {
+	const addPerson = async () => {
 		if (!invite) return;
+		if (!invite.email.trim() || !invite.password) {
+			setInviteError("Enter their email and a temporary password.");
+			return;
+		}
 		setBusy(true);
 		setInviteError("");
 		try {
 			await api().post("/api/admin/team", invite);
 			setInvite(null);
+			toast(`${invite.name || invite.email} can sign in now. Send them the temporary password.`);
 			await mutate();
 		} catch (err) {
 			setInviteError(errMessage(err));
@@ -107,134 +108,174 @@ export default function AdminTeamWrapper() {
 		<>
 			<PageHeader
 				title="Team & access"
-				subtitle="Who can sign in to the admin, and what each person can do."
+				subtitle="Who can sign in to this admin, and what each person can do."
 				action={
-					<AdminButton
-						variant="primary"
-						onClick={() => setInvite({ name: "", email: "", role: "Viewer", password: "" })}
-					>
-						Invite teammate
-					</AdminButton>
+					editable && (
+						<AdminButton
+							variant="primary"
+							onClick={() => {
+								setInviteError("");
+								setInvite(BLANK);
+							}}
+						>
+							Add a person
+						</AdminButton>
+					)
 				}
 			/>
 
-			{notice && (
-				<AdminNotice tone="warn" onDismiss={() => setNotice("")}>
-					{notice}
-				</AdminNotice>
-			)}
-
-			{isLoading ? (
+			{error ? (
+				<AdminNotice tone="danger">Couldn't load your team. Refresh the page to try again.</AdminNotice>
+			) : isLoading ? (
 				<AdminNotice tone="info">Loading your team…</AdminNotice>
 			) : (
-				<AdminTable
-					columns={["Name", "Email", "Role", "Can sign in", "Actions"]}
-					head={
-						<tr>
-							<th>Name</th>
-							<th>Email</th>
-							<th>Role</th>
-							<th>Can sign in</th>
-							<th>Actions</th>
-						</tr>
-					}
-				>
-					{members.map((member) => (
-						<tr key={member.id}>
-							<td>{member.name}</td>
-							<td>{member.email}</td>
-							<td>
-								<AdminSelect
-									ariaLabel={`Role for ${member.name}`}
-									value={member.role ?? ""}
-									onChange={(v) => changeRole(member, v as TRole)}
-									options={ROLES.map((role) => ({ value: role, label: role }))}
-									placeholder="—"
-								/>
-							</td>
-							<td>
-								<AdminToggle
-									checked={member.status === "active"}
-									label={member.status === "active" ? "Active" : "Disabled"}
-									onChange={(active) => changeStatus(member, active)}
-								/>
-							</td>
-							<td>
-								<AdminButton variant="secondary" onClick={() => setRemoving(member)}>
-									Remove
-								</AdminButton>
-							</td>
-						</tr>
-					))}
-				</AdminTable>
+				<RowsStyled>
+					{members.map((member) => {
+						const active = member.status === "active";
+						return (
+							<li key={member.id}>
+								<div className="main">
+									<span className="title">
+										{member.name}
+										{member.email === myEmail && " (you)"}
+									</span>
+									<span className="meta">
+										{member.email}
+										<br />
+										{member.role
+											? ROLE_TEXT[member.role]
+											: "No role yet, so they can't open anything."}
+									</span>
+								</div>
+								<div className="controls">
+									<div className="state">
+										<AdminToggle
+											checked={active}
+											label={active ? "Can sign in" : "Blocked"}
+											ariaLabel={`Let ${member.name} sign in`}
+											disabled={!editable || busy}
+											onChange={(next) =>
+												run(
+													() =>
+														api().patch(`/api/admin/team/${member.id}`, {
+															status: next ? "active" : "disabled",
+														}),
+													next
+														? `${member.name} can sign in again.`
+														: `${member.name} can no longer sign in.`,
+												)
+											}
+										/>
+									</div>
+									<div className="role">
+										<AdminSelect
+											ariaLabel={`Role for ${member.name}`}
+											value={member.role ?? ""}
+											disabled={!editable || busy}
+											options={ROLES}
+											placeholder="Choose a role"
+											onChange={(role) =>
+												run(
+													() => api().patch(`/api/admin/team/${member.id}`, { role }),
+													`${member.name} is now ${role === "Viewer" ? "a" : "an"} ${role}.`,
+												)
+											}
+										/>
+									</div>
+									{editable && (
+										<AdminButton
+											size="icon"
+											aria-label={`Remove ${member.name}`}
+											title="Remove"
+											onClick={() => setRemoving(member)}
+										>
+											<FiTrash2 aria-hidden="true" />
+										</AdminButton>
+									)}
+								</div>
+							</li>
+						);
+					})}
+				</RowsStyled>
 			)}
 
 			<AdminModal
 				open={invite !== null}
-				title="Invite teammate"
-				confirmLabel="Send invite"
-				onConfirm={sendInvite}
+				title="Add a person"
+				confirmLabel="Add them"
+				onConfirm={addPerson}
 				onCancel={() => setInvite(null)}
 				busy={busy}
+				dirty={JSON.stringify(invite) !== JSON.stringify(BLANK)}
+				error={inviteError}
 			>
 				{invite && (
-					<>
-						{inviteError && <AdminNotice tone="danger">{inviteError}</AdminNotice>}
-						<AdminField label="Name" htmlFor="tm-name">
-							<AdminInput
-								id="tm-name"
-								value={invite.name}
-								onChange={(e) => setInvite({ ...invite, name: e.target.value })}
-							/>
-						</AdminField>
-						<AdminField label="Email" htmlFor="tm-email" required>
-							<AdminInput
-								id="tm-email"
-								type="email"
-								autoComplete="off"
-								value={invite.email}
-								onChange={(e) => setInvite({ ...invite, email: e.target.value })}
-							/>
-						</AdminField>
-						<AdminField label="Role" htmlFor="tm-role" required>
+					<div className="fields">
+						<PairStyled>
+							<AdminField label="Name" htmlFor="tm-name">
+								<AdminInput
+									id="tm-name"
+									value={invite.name}
+									onChange={(e) => setInvite({ ...invite, name: e.target.value })}
+								/>
+							</AdminField>
+							<AdminField label="Email" htmlFor="tm-email" required>
+								<AdminInput
+									id="tm-email"
+									type="email"
+									autoComplete="off"
+									value={invite.email}
+									onChange={(e) => setInvite({ ...invite, email: e.target.value })}
+								/>
+							</AdminField>
+						</PairStyled>
+						<AdminField label="Role" htmlFor="tm-role" hint={ROLE_TEXT[invite.role]}>
 							<AdminSelect
 								id="tm-role"
 								value={invite.role}
-								onChange={(v) => setInvite({ ...invite, role: v as TRole })}
-								options={ROLES.map((role) => ({ value: role, label: role }))}
+								options={ROLES}
+								onChange={(role) => setInvite({ ...invite, role: role as TRole })}
 							/>
 						</AdminField>
 						<AdminField
 							label="Temporary password"
 							htmlFor="tm-pass"
 							required
-							hint="Share it with your teammate. They sign in with it, then add a passkey."
+							hint="No email is sent, so pass this on to them yourself. Copy it before you add them: it isn't shown again."
 						>
 							<AdminInput
 								id="tm-pass"
-								type="text"
 								autoComplete="off"
 								value={invite.password}
 								onChange={(e) => setInvite({ ...invite, password: e.target.value })}
 							/>
+							<div>
+								<AdminButton onClick={() => setInvite({ ...invite, password: randomPassword() })}>
+									Make one for me
+								</AdminButton>
+							</div>
 						</AdminField>
-					</>
+					</div>
 				)}
 			</AdminModal>
 
 			<AdminModal
 				open={removing !== null}
-				title="Remove this teammate?"
+				small
+				title={`Remove ${removing?.name}?`}
 				confirmLabel="Remove"
+				cancelLabel="Keep them"
 				danger
-				onConfirm={confirmRemove}
+				onConfirm={() => {
+					if (!removing) return;
+					// Close first: a refusal shows as a message on the page behind.
+					setRemoving(null);
+					run(() => api().delete(`/api/admin/team/${removing.id}`), `${removing.name} was removed.`);
+				}}
 				onCancel={() => setRemoving(null)}
 				busy={busy}
 			>
-				<p>
-					{removing?.name} will lose access to the admin straight away. You can't undo this, but you can
-					invite them again later.
-				</p>
+				<p>They lose access straight away. You can add them again later.</p>
 			</AdminModal>
 		</>
 	);
