@@ -1,34 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Hero, Hint, Price, Section } from "@/components";
-import { EBOOKS } from "@/content";
-import BuyButton from "@/libs/BuyButton";
+import { Button, Hero, Hint, Price, Section } from "@/components";
+import { ebookPrice } from "@/content";
 import { getEbooks } from "@/server/data";
+import { shareMetadata } from "../../_metadata";
 
-// The body renders live from the database; generateStaticParams reads the
-// static catalogue so the build needs no database.
 export const dynamic = "force-dynamic";
 
 interface IPageProps {
 	params: Promise<{ slug: string }>;
 }
 
-// One route per ebook in the static catalogue.
-export function generateStaticParams() {
-	return EBOOKS.map((ebook) => ({ slug: ebook.slug }));
+async function findEbook({ params }: IPageProps) {
+	const { slug } = await params;
+	return (await getEbooks({ publishedOnly: true })).find((item) => item.slug === slug);
 }
 
-export async function generateMetadata({ params }: IPageProps): Promise<Metadata> {
-	const { slug } = await params;
-	const ebooks = await getEbooks({ publishedOnly: true });
-	const ebook = ebooks.find((item) => item.slug === slug);
-	if (!ebook) {
-		return { title: "Ebook not found — Train With Awad" };
-	}
-	return {
-		title: `${ebook.title} — Train With Awad`,
-		description: ebook.blurb,
-	};
+export async function generateMetadata(props: IPageProps): Promise<Metadata> {
+	const ebook = await findEbook(props);
+	if (!ebook) return { title: "Ebook not found" };
+	return shareMetadata(ebook.title, ebook.blurb, `/ebooks/${ebook.slug}`);
 }
 
 const LAYOUT: React.CSSProperties = {
@@ -42,33 +33,24 @@ const DETAIL: React.CSSProperties = {
 	minWidth: 0,
 	display: "flex",
 	flexDirection: "column",
+	alignItems: "flex-start",
 	gap: "var(--tw-gap)",
 };
-// A flat cover plate, drawn from tokens — never a real image placeholder with a
-// literal colour.
 const COVER: React.CSSProperties = {
-	flex: "0 0 300px",
-	aspectRatio: "3 / 4",
-	background: "var(--tw-surface-2)",
+	flex: "0 1 300px",
+	minWidth: 0,
 	border: "1px solid var(--tw-line)",
 	borderRadius: "var(--tw-radius)",
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	color: "var(--tw-text-4)",
-	fontSize: "var(--tw-fs-sm)",
-	fontWeight: 600,
 };
 
-export default async function EbookPage({ params }: IPageProps) {
-	const { slug } = await params;
-	const ebooks = await getEbooks({ publishedOnly: true });
-	const ebook = ebooks.find((item) => item.slug === slug);
+export default async function EbookPage(props: IPageProps) {
+	const ebook = await findEbook(props);
 	if (!ebook) {
 		notFound();
 	}
 
-	const price = `£${ebook.priceGBP.toFixed(2)}`;
+	const free = ebook.priceGBP === 0;
+	const price = ebookPrice(ebook.priceGBP);
 	const jsonLd = {
 		"@context": "https://schema.org",
 		"@type": "Product",
@@ -87,19 +69,21 @@ export default async function EbookPage({ params }: IPageProps) {
 			{/* The ebook title is the page's single h1, via Hero. */}
 			<Hero eyebrow="Ebook" title={ebook.title} lede={ebook.blurb} />
 			<Section>
-				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is serialized server-side from the trusted content module, never user input. */}
-				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is serialized server-side; "<" is escaped so admin copy cannot close the script. */}
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+				/>
 				<div style={LAYOUT}>
-					<div style={COVER} aria-hidden="true">
-						Cover
-					</div>
+					{ebook.cover && <img src={ebook.cover} alt={`${ebook.title} cover`} style={COVER} />}
 					<div style={DETAIL}>
 						<Price style={{ fontSize: "var(--tw-fs-xl)" }}>{price}</Price>
-						<BuyButton slug={ebook.slug} price={price} />
-						<Hint>
-							You pay by card on a secure page, not on this site. The download link arrives by email and
-							works for 24 hours.
-						</Hint>
+						{ebook.buyUrl && (
+							<Button as="a" href={ebook.buyUrl} variant="primary" size="lg">
+								{free ? "Get it free" : `Buy for ${price}`}
+							</Button>
+						)}
+						{!free && <Hint>You pay safely through Payhip and get your PDF straight away.</Hint>}
 					</div>
 				</div>
 			</Section>

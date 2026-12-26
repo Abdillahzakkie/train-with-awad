@@ -9,7 +9,7 @@ const ebookSchema = new Schema(
 		blurb: { type: String, default: "" },
 		priceGBP: { type: Number, required: true },
 		cover: { type: String, default: "" },
-		stripePriceId: { type: String, default: "" },
+		buyUrl: { type: String, default: "" },
 		order: { type: Number, default: 0 },
 		status: { type: String, enum: ["Published", "Draft"], default: "Published" },
 	},

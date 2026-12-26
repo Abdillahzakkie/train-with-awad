@@ -8,19 +8,24 @@ export const EbookStyled = styled.div`
 	background: var(--tw-card-bg);
 	border: 1px solid var(--tw-line);
 	border-radius: var(--tw-radius);
-	box-shadow: var(--tw-card-shadow);
 `;
 
 export const ECoverStyled = styled.div`
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	aspect-ratio: 3 / 4;
+	aspect-ratio: 2 / 3;
 	background: var(--tw-card-bg);
 	border-bottom: 1px solid var(--tw-line);
 	color: var(--tw-text-3);
 	font-size: var(--tw-fs-sm);
 	font-weight: 600;
+
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
 `;
 
 export const EBodyStyled = styled.div`

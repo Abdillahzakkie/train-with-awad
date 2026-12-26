@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { VALID_APPLICATION } from "@/server/validators/lead.fixture";
 
 // Point the server at a throwaway per-run database on the shared Docker Mongo
 // BEFORE the route (and the services it imports) loads config.
@@ -42,7 +43,7 @@ describe("POST /api/leads (integration)", () => {
 	it("200 {ok:true} and persists a Lead for a valid body", async () => {
 		const before = await Lead.countDocuments();
 		const res = await POST(
-			postRequest(JSON.stringify({ name: "Route Tester", email: "route@example.com", mode: "online" })),
+			postRequest(JSON.stringify({ ...VALID_APPLICATION, name: "Route Tester", email: "route@example.com" })),
 		);
 
 		expect(res.status).toBe(200);
@@ -50,13 +51,13 @@ describe("POST /api/leads (integration)", () => {
 		expect(await Lead.countDocuments()).toBe(before + 1);
 		expect(await Lead.findOne({ email: "route@example.com" }).lean()).toMatchObject({
 			name: "Route Tester",
-			mode: "online",
+			answers: { heart: "Yes", healthConsent: true },
 		});
 	});
 
 	it("400 and persists nothing for a body missing email", async () => {
 		const before = await Lead.countDocuments();
-		const res = await POST(postRequest(JSON.stringify({ name: "No Email", mode: "online" })));
+		const res = await POST(postRequest(JSON.stringify({ ...VALID_APPLICATION, email: undefined })));
 
 		expect(res.status).toBe(400);
 		expect(await Lead.countDocuments()).toBe(before);

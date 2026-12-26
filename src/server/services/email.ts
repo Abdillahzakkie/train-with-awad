@@ -1,6 +1,7 @@
 import { Resend } from "resend";
+import { SITE_URL } from "@/constants/site";
 import { config } from "@/server/config";
-import type { IEmailMessage, TEbookSlug } from "@/types";
+import type { IEmailMessage } from "@/types";
 import { getSettings } from "./settings";
 
 let client: Resend | null = null;
@@ -26,7 +27,7 @@ export async function sendEmail(message: IEmailMessage): Promise<{ ok: true }> {
 		from: emailFrom,
 		to: message.to,
 		subject: message.subject,
-		html: message.html,
+		text: message.text,
 	});
 	if (error) {
 		throw new Error(`send email failed: ${error.message}`, { cause: error });
@@ -37,42 +38,27 @@ export async function sendEmail(message: IEmailMessage): Promise<{ ok: true }> {
 export interface INotifyCoachInput {
 	name: string;
 	email: string;
-	phone?: string | null;
-	mode: string;
-	goal?: string | null;
-	source?: string | null;
+	whatsapp?: string;
+	goal: string;
+	package: string;
 }
 
-// Tell the coach a new enquiry arrived.
-export async function notifyCoach(lead: INotifyCoachInput): Promise<{ ok: true }> {
-	const lines = [
-		`Name: ${lead.name}`,
-		`Email: ${lead.email}`,
-		lead.phone ? `Phone: ${lead.phone}` : null,
-		`Mode: ${lead.mode}`,
-		lead.goal ? `Goal: ${lead.goal}` : null,
-		lead.source ? `Source: ${lead.source}` : null,
-	].filter(Boolean);
-	// Where enquiries land is an admin-editable setting (env is the fallback).
+// Tell the coach a new application arrived. The other answers, the health check
+// above all, stay in the admin.
+export async function notifyCoach(application: INotifyCoachInput): Promise<{ ok: true }> {
+	// Where applications land is an admin-editable setting (env is the fallback).
 	const { coachNotifyEmail } = await getSettings();
 	return sendEmail({
 		to: coachNotifyEmail,
-		subject: `New enquiry from ${lead.name}`,
-		html: `<p>${lines.join("<br>")}</p>`,
-	});
-}
-
-export interface ISendDownloadLinkInput {
-	email: string;
-	ebookSlug: TEbookSlug;
-	downloadUrl: string;
-}
-
-// Email the buyer a time-limited link to download their ebook.
-export async function sendDownloadLink(input: ISendDownloadLinkInput): Promise<{ ok: true }> {
-	return sendEmail({
-		to: input.email,
-		subject: "Your ebook download",
-		html: `<p>Thanks for your purchase. Download your ebook with this link; it expires soon:</p><p><a href="${input.downloadUrl}">${input.downloadUrl}</a></p>`,
+		subject: "New coaching application",
+		text: [
+			`Name: ${application.name}`,
+			`Email: ${application.email}`,
+			`WhatsApp: ${application.whatsapp || "Not given"}`,
+			`Goal: ${application.goal}`,
+			`Package: ${application.package}`,
+			"",
+			`Read the full application: ${SITE_URL}/admin/leads`,
+		].join("\n"),
 	});
 }

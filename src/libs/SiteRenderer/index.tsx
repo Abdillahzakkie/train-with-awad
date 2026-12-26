@@ -7,45 +7,47 @@ import {
 	FaqItem,
 	Grid,
 	Hero,
+	Hint,
+	type IPhoto,
+	Photos,
 	Plan,
 	Plans,
 	Price,
 	Quote,
+	RichText,
 	Section,
 	Stat,
 	Step,
 	Steps,
 } from "@/components";
-import ContactWrapper from "@/libs/ContactWrapper";
+import { ebookPrice } from "@/content";
+import ApplyWrapper from "@/libs/ApplyWrapper";
 import type { PublicEbook, PublicFaq, PublicPlan, PublicTestimonial } from "@/server/data";
-import type { ISitePage, ISiteSection } from "@/types";
+import type { IPackage, ISitePage, ISiteSection } from "@/types";
 
 // Renders a page from the editable content model: sections in `order`, with
 // `visible:false` skipped, each `type` mapped to the existing component and its
 // text pulled from `fields`. List-backed sections (plans, ebook teaser, quotes,
 // FAQ) take their rows from the collections passed in; the contact form renders
-// the client wrapper. The page stays identical to the static version when the
-// content equals the defaults.
+// the client wrapper.
 
 interface ISiteCollections {
 	plans: PublicPlan[];
 	testimonials: PublicTestimonial[];
 	faqs: PublicFaq[];
 	ebooks: PublicEbook[];
+	// The application form's package answers, and the one a package button chose.
+	packageOptions: string[];
+	chosenPackage?: string;
 }
 
 interface IProps extends Partial<ISiteCollections> {
 	page: ISitePage;
 }
 
-// Fixed per-page layout the content model does not carry: the hero's media
-// plate and centring, and the column count for feature-card grids. Holding it
-// here keeps today's look without storing presentation as editable content.
-const LAYOUT: Record<string, { heroMedia?: boolean; heroCenter?: boolean; featureCols?: 2 | 3 | 4 }> = {
-	home: { heroMedia: true },
-	about: { heroMedia: true, featureCols: 2 },
-	"online-coaching": { heroMedia: true },
-	"in-person-coaching": { heroMedia: true },
+// Fixed per-page layout the content model does not carry.
+const LAYOUT: Record<string, { heroCenter?: boolean; featureCols?: 2 | 3 | 4 }> = {
+	about: { featureCols: 2 },
 	testimonials: { heroCenter: true },
 	faq: { heroCenter: true },
 };
@@ -86,24 +88,18 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 	switch (section.type) {
 		case "hero": {
 			const label = str(f, "ctaLabel");
-			// Marketing heroes carry a default booking call to action; the contact
-			// hero shows none.
-			const cta = label
-				? { label, href: str(f, "ctaHref") || "/contact" }
-				: page.slug === "contact"
-					? null
-					: { label: "Book a free call", href: "/contact" };
 			return (
 				<Hero
 					eyebrow={str(f, "eyebrow")}
 					title={str(f, "title")}
 					lede={str(f, "lede")}
 					center={layout.heroCenter}
-					media={layout.heroMedia}
+					image={str(f, "image")}
+					imageAlt={str(f, "imageAlt")}
 				>
-					{cta && (
-						<Button as="a" href={cta.href} variant="primary" size="lg">
-							{cta.label}
+					{label && (
+						<Button as="a" href={str(f, "ctaHref") || "/apply"} variant="primary" size="lg">
+							{label}
 						</Button>
 					)}
 				</Hero>
@@ -133,11 +129,48 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 				</Section>
 			);
 
-		case "steps":
+		case "packages":
+			return (
+				<Section title={str(f, "title")}>
+					<Plans>
+						{list<IPackage>(f, "packages")
+							.filter((item) => item.name)
+							.map((item) => (
+								<Plan key={item.name} name={item.name} price={item.price} desc={item.note}>
+									<Button
+										as="a"
+										href={`/apply?package=${encodeURIComponent(item.name)}`}
+										variant="primary"
+										block
+										aria-label={`${item.ctaLabel}, ${item.name}`}
+									>
+										{item.ctaLabel}
+									</Button>
+								</Plan>
+							))}
+					</Plans>
+					<p>{str(f, "note")}</p>
+				</Section>
+			);
+
+		case "photos": {
+			const photos = list<IPhoto>(f, "photos").filter((photo) => photo.image);
+			if (!photos.length) return null;
+			return (
+				<Section title={str(f, "title")}>
+					<Photos photos={photos} />
+					{str(f, "note") && <Hint>{str(f, "note")}</Hint>}
+				</Section>
+			);
+		}
+
+		case "steps": {
+			const steps = list<ICopyItem>(f, "steps").filter((step) => step.title || step.body);
+			if (!steps.length) return null;
 			return (
 				<Section eyebrow={str(f, "eyebrow")} title={str(f, "title")}>
 					<Steps columns={3}>
-						{list<ICopyItem>(f, "steps").map((step, i) => (
+						{steps.map((step, i) => (
 							<Step key={step.title} num={i + 1} title={step.title}>
 								{step.body}
 							</Step>
@@ -145,6 +178,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 					</Steps>
 				</Section>
 			);
+		}
 
 		case "features": {
 			const items = list<ICopyItem>(f, "items");
@@ -179,7 +213,12 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 					<Card icon title={str(f, "title")}>
 						<Price>{str(f, "priceLabel")}</Price>
 						<p>{str(f, "body")}</p>
-						<Button as="a" href="/contact" variant="outline">
+						{str(f, "linkLabel") && (
+							<p>
+								<a href={str(f, "linkHref")}>{str(f, "linkLabel")}</a>
+							</p>
+						)}
+						<Button as="a" href={str(f, "ctaHref") || "/apply"} variant="primary" style={{ marginTop: 16 }}>
 							{str(f, "ctaLabel")}
 						</Button>
 					</Card>
@@ -191,10 +230,15 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 				<Section eyebrow={str(f, "eyebrow")} title={str(f, "title")} sub={str(f, "sub")}>
 					<Grid $cols={3}>
 						{collections.ebooks.map((ebook) => (
-							<Ebook key={ebook.slug} title={ebook.title} blurb={ebook.blurb}>
-								<Price>£{ebook.priceGBP.toFixed(2)}</Price>
-								<Button as="a" href={`/ebooks/${ebook.slug}`} variant="outline">
-									View {ebook.title}
+							<Ebook key={ebook.slug} title={ebook.title} blurb={ebook.blurb} cover={ebook.cover}>
+								<Price>{ebookPrice(ebook.priceGBP)}</Price>
+								<Button
+									as="a"
+									href={`/ebooks/${ebook.slug}`}
+									variant="outline"
+									aria-label={`View ${ebook.title}`}
+								>
+									View
 								</Button>
 							</Ebook>
 						))}
@@ -205,26 +249,33 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 				</Section>
 			);
 
-		case "leadQuote": {
-			// A single, full-width lead testimonial — the first published one, the
-			// same source as the old static home block.
-			const lead = collections.testimonials[0];
-			if (!lead) return null;
+		case "ebookList":
 			return (
 				<Section>
-					<Quote
-						stars={lead.rating ?? undefined}
-						name={lead.name}
-						meta={lead.detail}
-						avatar={initials(lead.name)}
-					>
-						{lead.quote}
-					</Quote>
+					<Grid $cols={3}>
+						{collections.ebooks.map((ebook) => (
+							<a
+								key={ebook.slug}
+								href={`/ebooks/${ebook.slug}`}
+								style={{ color: "inherit", textDecoration: "none" }}
+							>
+								<Ebook
+									title={ebook.title}
+									blurb={ebook.blurb}
+									cover={ebook.cover}
+									style={{ height: "100%" }}
+								>
+									<Price>{ebookPrice(ebook.priceGBP)}</Price>
+									<span>View the ebook</span>
+								</Ebook>
+							</a>
+						))}
+					</Grid>
 				</Section>
 			);
-		}
 
 		case "quotes":
+			if (!collections.testimonials.length) return null;
 			return (
 				<Section>
 					<Grid $cols={2}>
@@ -258,19 +309,27 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 
 		case "legalBody":
 			return (
-				<>
+				<Section>
+					<RichText>{str(f, "intro")}</RichText>
 					{list<{ heading: string; body: string }>(f, "sections").map((entry) => (
-						<Section key={entry.heading} title={entry.heading}>
-							<p>{entry.body}</p>
-						</Section>
+						<Fragment key={entry.heading}>
+							<h2 style={{ margin: "18px 0 0", fontSize: "var(--tw-fs-lg)" }}>{entry.heading}</h2>
+							<RichText>{entry.body}</RichText>
+						</Fragment>
 					))}
-				</>
+				</Section>
 			);
 
 		case "contactForm":
 			return (
-				<Section>
-					<ContactWrapper />
+				<Section title={str(f, "title")} sub={str(f, "body")}>
+					<ApplyWrapper
+						options={{
+							package: collections.packageOptions,
+							start: [str(f, "nextStart"), "Later"].filter(Boolean),
+						}}
+						chosenPackage={collections.chosenPackage}
+					/>
 				</Section>
 			);
 
@@ -280,8 +339,16 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 	}
 }
 
-export default function SiteRenderer({ page, plans = [], testimonials = [], faqs = [], ebooks = [] }: IProps) {
-	const collections: ISiteCollections = { plans, testimonials, faqs, ebooks };
+export default function SiteRenderer({
+	page,
+	plans = [],
+	testimonials = [],
+	faqs = [],
+	ebooks = [],
+	packageOptions = [],
+	chosenPackage,
+}: IProps) {
+	const collections: ISiteCollections = { plans, testimonials, faqs, ebooks, packageOptions, chosenPackage };
 	const sections = [...page.sections].filter((section) => section.visible).sort((a, b) => a.order - b.order);
 	return (
 		<>

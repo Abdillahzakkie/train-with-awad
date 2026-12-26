@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/constants";
+import { APPLICATION_STEPS, plainLabel } from "@/content/application";
 import { useAdminCollection } from "@/libs/adminCollection";
 import {
 	AdminBadge,
@@ -21,17 +22,29 @@ interface ILead {
 	name: string;
 	email: string;
 	phone?: string;
-	mode: "online" | "in-person";
+	// Set on enquiries from the older contact form; an application has a package
+	// and answers.
+	mode?: "online" | "in-person";
 	goal?: string;
+	package?: string;
+	answers?: Record<string, unknown>;
 	source?: string;
 	status: TLeadStatus;
 	createdAt: string;
 }
 
-const MODE_LABEL: Record<ILead["mode"], string> = {
+const MODE_LABEL: Record<NonNullable<ILead["mode"]>, string> = {
 	online: "Online coaching",
 	"in-person": "In-person coaching",
 };
+
+const wants = (lead: ILead) => lead.package ?? (lead.mode ? MODE_LABEL[lead.mode] : "Not given");
+
+function answerText(value: unknown): string {
+	if (value === true) return "Agreed";
+	if (Array.isArray(value)) return value.join(", ") || "Not given";
+	return value === undefined || value === "" ? "Not given" : String(value);
+}
 
 const statusTone = (status: TLeadStatus): TTone => (status === "New" ? "warn" : "ok");
 
@@ -46,9 +59,11 @@ function formatWhen(iso: string) {
 }
 
 export default function AdminLeadsWrapper() {
-	const { items, isLoading, mutate } = useAdminCollection<ILead>("leads");
+	const { items, isLoading, mutate, remove } = useAdminCollection<ILead>("leads");
 	const [viewing, setViewing] = useState<ILead | null>(null);
+	const [deleting, setDeleting] = useState<ILead | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
 
 	const toggleStatus = async (lead: ILead) => {
 		const next: TLeadStatus = lead.status === "New" ? "Handled" : "New";
@@ -62,16 +77,36 @@ export default function AdminLeadsWrapper() {
 		}
 	};
 
+	const confirmDelete = async () => {
+		if (!deleting) return;
+		setBusy(true);
+		setError("");
+		try {
+			await remove(deleting.id);
+		} catch {
+			setError("Couldn't delete that enquiry. Try again.");
+		} finally {
+			setDeleting(null);
+			setBusy(false);
+		}
+	};
+
 	return (
 		<>
-			<PageHeader title="Enquiries" subtitle="People who asked to book a free call, newest first." />
+			<PageHeader title="Enquiries" subtitle="People who applied for coaching, newest first." />
+
+			{error && (
+				<AdminNotice tone="danger" onDismiss={() => setError("")}>
+					{error}
+				</AdminNotice>
+			)}
 
 			{isLoading ? (
 				<AdminNotice tone="info">Loading enquiries…</AdminNotice>
 			) : items.length === 0 ? (
 				<AdminEmpty
 					title="No enquiries yet"
-					description="When someone sends the contact form, their enquiry appears here."
+					description="When someone sends the application form, their answers appear here."
 				/>
 			) : (
 				<AdminTable
@@ -90,14 +125,19 @@ export default function AdminLeadsWrapper() {
 						<tr key={lead.id}>
 							<td>{lead.name}</td>
 							<td>{formatWhen(lead.createdAt)}</td>
-							<td>{MODE_LABEL[lead.mode]}</td>
+							<td>{wants(lead)}</td>
 							<td>
 								<AdminBadge tone={statusTone(lead.status)}>{lead.status}</AdminBadge>
 							</td>
 							<td>
-								<AdminButton variant="secondary" onClick={() => setViewing(lead)}>
-									Open
-								</AdminButton>
+								<span className="cell-actions">
+									<AdminButton variant="secondary" onClick={() => setViewing(lead)}>
+										Open
+									</AdminButton>
+									<AdminButton variant="secondary" onClick={() => setDeleting(lead)}>
+										Delete
+									</AdminButton>
+								</span>
 							</td>
 						</tr>
 					))}
@@ -115,18 +155,35 @@ export default function AdminLeadsWrapper() {
 			>
 				{viewing && (
 					<>
-						<p>
-							<strong>Email:</strong> {viewing.email}
-						</p>
-						<p>
-							<strong>Phone:</strong> {viewing.phone || "Not given"}
-						</p>
-						<p>
-							<strong>Wants:</strong> {MODE_LABEL[viewing.mode]}
-						</p>
-						<p>
-							<strong>Goal:</strong> {viewing.goal || "Not given"}
-						</p>
+						{viewing.answers ? (
+							APPLICATION_STEPS.map((step) => (
+								<section key={step.title}>
+									<h3>{step.title}</h3>
+									{step.questions.map((question) => (
+										<p key={question.name} style={{ whiteSpace: "pre-wrap" }}>
+											<strong>{plainLabel(question.label)}</strong>
+											<br />
+											{answerText(viewing.answers?.[question.name])}
+										</p>
+									))}
+								</section>
+							))
+						) : (
+							<>
+								<p>
+									<strong>Email:</strong> {viewing.email}
+								</p>
+								<p>
+									<strong>Phone:</strong> {viewing.phone || "Not given"}
+								</p>
+								<p>
+									<strong>Wants:</strong> {wants(viewing)}
+								</p>
+								<p>
+									<strong>Goal:</strong> {viewing.goal || "Not given"}
+								</p>
+							</>
+						)}
 						<p>
 							<strong>Sent:</strong> {formatWhen(viewing.createdAt)}
 						</p>
@@ -140,6 +197,18 @@ export default function AdminLeadsWrapper() {
 						</p>
 					</>
 				)}
+			</AdminModal>
+
+			<AdminModal
+				open={deleting !== null}
+				title="Delete this enquiry?"
+				confirmLabel="Delete"
+				danger
+				onConfirm={confirmDelete}
+				onCancel={() => setDeleting(null)}
+				busy={busy}
+			>
+				<p>Everything {deleting?.name} sent, health answers included, will be removed. You can't undo this.</p>
 			</AdminModal>
 		</>
 	);

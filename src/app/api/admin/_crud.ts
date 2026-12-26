@@ -88,7 +88,7 @@ export const prepareEbook = makePrepare({
 	blurb: { type: "string" },
 	priceGBP: { type: "number", required: true },
 	cover: { type: "string" },
-	stripePriceId: { type: "string" },
+	buyUrl: { type: "string" },
 	order: { type: "number" },
 	status: STATUS,
 });

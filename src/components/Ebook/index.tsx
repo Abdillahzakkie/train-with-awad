@@ -4,8 +4,8 @@ import { EBlurbStyled, EBodyStyled, EbookStyled, ECoverStyled, EFootStyled, ETit
 interface IEbookProps extends Omit<ComponentPropsWithoutRef<"div">, "title"> {
 	title: ReactNode;
 	blurb?: ReactNode;
-	// The cover art. A node renders inside the plate; omit for the placeholder.
-	cover?: ReactNode;
+	// The cover image URL. Decorative: the title sits beside it.
+	cover?: string;
 	// The footer row — a Price and a link or Button.
 	children?: ReactNode;
 }
@@ -13,7 +13,7 @@ interface IEbookProps extends Omit<ComponentPropsWithoutRef<"div">, "title"> {
 export default function Ebook({ title, blurb, cover, children, ...rest }: IEbookProps) {
 	return (
 		<EbookStyled {...rest}>
-			<ECoverStyled aria-hidden="true">{cover}</ECoverStyled>
+			<ECoverStyled aria-hidden="true">{cover && <img src={cover} alt="" loading="lazy" />}</ECoverStyled>
 			<EBodyStyled>
 				<ETitleStyled>{title}</ETitleStyled>
 				{blurb && <EBlurbStyled>{blurb}</EBlurbStyled>}

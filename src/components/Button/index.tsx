@@ -5,7 +5,7 @@ interface IButtonProps extends ComponentPropsWithoutRef<"button"> {
 	variant?: TButtonVariant;
 	size?: TButtonSize;
 	block?: boolean;
-	// Render as another element — an anchor for the "Book a free call" CTA.
+	// Render as another element — an anchor for a link that looks like a button.
 	as?: ElementType;
 	href?: string;
 }

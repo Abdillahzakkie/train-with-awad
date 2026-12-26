@@ -1,11 +1,10 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/constants/site";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
-// Allow crawling of the public pages; keep the API and post-purchase pages out.
+// Allow crawling of the public pages; keep the API out.
 export default function robots(): MetadataRoute.Robots {
 	return {
-		rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/order"] },
+		rules: { userAgent: "*", allow: "/", disallow: ["/api/"] },
 		sitemap: `${SITE_URL}/sitemap.xml`,
 	};
 }

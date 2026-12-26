@@ -10,7 +10,6 @@ export const QuoteStyled = styled.blockquote`
 	background: var(--tw-card-bg);
 	border: 1px solid var(--tw-line);
 	border-radius: var(--tw-radius);
-	box-shadow: var(--tw-card-shadow);
 `;
 
 export const QuoteStarsStyled = styled.div`

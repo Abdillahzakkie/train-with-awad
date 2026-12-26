@@ -9,7 +9,7 @@ export const InputStyled = styled.input<{ $area?: boolean }>`
 	padding: 0 14px;
 	border: 1px solid var(--tw-line-2);
 	border-radius: var(--tw-radius-sm);
-	background: var(--tw-surface-2);
+	background: var(--tw-surface);
 	color: var(--tw-text);
 	font: inherit;
 	font-size: var(--tw-fs);
@@ -21,8 +21,8 @@ export const InputStyled = styled.input<{ $area?: boolean }>`
 	&:focus,
 	&:focus-visible {
 		border-color: var(--tw-accent);
-		box-shadow: 0 0 0 3px var(--tw-accent-wash);
-		outline: none;
+		outline: 1px solid var(--tw-accent);
+		outline-offset: 0;
 	}
 
 	${({ $area }) =>

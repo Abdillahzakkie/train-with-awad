@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { ServiceError } from "@/server/errors";
 import { createLead } from "@/server/services/leads";
-import { leadSchema } from "@/server/validators/lead";
+import { applicationSchema } from "@/server/validators/lead";
 
-// POST a new enquiry. Validate against the shared schema, record the lead, and
-// notify the coach. A failed notification does not fail the request — the lead
-// is already saved (ARCHITECTURE.md §9).
+// POST a coaching application. Validate against the shared schema, record it, and
+// notify the coach. A failed notification does not fail the request — the
+// application is already saved (ARCHITECTURE.md §9).
 export async function POST(request: Request) {
 	let body: unknown;
 	try {
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 		return NextResponse.json({ error: "Send a valid request body." }, { status: 400 });
 	}
 
-	const parsed = leadSchema.safeParse(body);
+	const parsed = applicationSchema.safeParse(body);
 	if (!parsed.success) {
 		return NextResponse.json(
 			{ error: "Check the form and try again.", issues: parsed.error.flatten().fieldErrors },
@@ -29,7 +29,8 @@ export async function POST(request: Request) {
 		if (error instanceof ServiceError) {
 			return NextResponse.json({ error: error.message }, { status: error.status });
 		}
-		console.error("POST /api/leads failed", error);
+		// The name only: a database error message can quote the health answers.
+		console.error("POST /api/leads failed", error instanceof Error ? error.name : "unknown error");
 		return NextResponse.json({ error: "Something went wrong. Try again." }, { status: 500 });
 	}
 }

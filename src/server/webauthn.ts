@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 // Relying-party config. Defaults target local dev; set WEBAUTHN_RP_ID (the
 // registrable domain) and WEBAUTHN_ORIGIN (the full scheme+host) per environment.
-export const rpName = process.env.WEBAUTHN_RP_NAME || "Train With Awad";
+export const rpName = process.env.WEBAUTHN_RP_NAME || "TrainwithAwad";
 export const rpID = process.env.WEBAUTHN_RP_ID || "localhost";
 export const origin = process.env.WEBAUTHN_ORIGIN || "http://localhost:3000";
 

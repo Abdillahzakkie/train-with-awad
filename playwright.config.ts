@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Run the production build on a dedicated port so it never clashes with a dev
 // server on 3000. One worker: Chromium is memory-heavy on this machine.
 const PORT = 3100;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+// localhost, not 127.0.0.1: the dev server blocks its own scripts on any other host.
+const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
 	testDir: "./e2e",
@@ -27,10 +28,8 @@ export default defineConfig({
 			NEXT_PUBLIC_SITE_URL: BASE_URL,
 			MONGODB_URI: "mongodb://127.0.0.1:27018/train-with-awad-e2e",
 			RESEND_API_KEY: "re_placeholder_local_only",
-			EMAIL_FROM: "Train With Awad <onboarding@resend.dev>",
+			EMAIL_FROM: "TrainwithAwad <onboarding@resend.dev>",
 			COACH_NOTIFY_EMAIL: "coach@example.com",
-			STRIPE_SECRET_KEY: "sk_test_placeholder",
-			STRIPE_WEBHOOK_SECRET: "whsec_placeholder",
 		},
 	},
 });

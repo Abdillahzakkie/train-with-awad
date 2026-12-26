@@ -9,11 +9,11 @@ export default function NotFound() {
 	return (
 		<Section>
 			<Empty
-				title="This page isn't here"
-				description="The link you followed leads nowhere now. The home page has every way to train and the way to book a call."
+				title="You’ve taken a wrong turn."
+				description="This page doesn’t exist. Let’s get you back on track."
 			>
 				<Button as="a" href="/" variant="primary">
-					Back to the home page
+					Take me home
 				</Button>
 			</Empty>
 		</Section>

@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import StyledComponentsRegistry from "@/components/StyledComponentsRegistry";
+import { SITE_URL } from "@/constants/site";
 import { GlobalStyle, TW_BG } from "@/styles";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const DESCRIPTION = "Fitness coach and personal trainer. Online and in Northampton.";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
-	title: {
-		default: "Train With Awad — strength coaching online and in Northampton",
-		template: "%s — Train With Awad",
-	},
-	description:
-		"Get stronger on a plan that fits your life. Online and in-person strength coaching with Awad, plus training and nutrition ebooks.",
-	openGraph: {
-		type: "website",
-		siteName: "Train With Awad",
-		url: SITE_URL,
-	},
+	title: { default: "TrainwithAwad", template: "%s | TrainwithAwad" },
+	description: DESCRIPTION,
+	openGraph: { type: "website", siteName: "TrainwithAwad", url: SITE_URL, description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {

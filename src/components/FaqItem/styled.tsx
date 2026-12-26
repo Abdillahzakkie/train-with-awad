@@ -2,12 +2,10 @@
 import styled from "styled-components";
 
 export const FaqItemStyled = styled.div`
-	border-bottom: 1px solid var(--tw-line);
-	padding: 16px 0;
-
-	&:first-child {
-		padding-top: 0;
-	}
+	padding: 16px var(--tw-pad);
+	background: var(--tw-card-bg);
+	border: 1px solid var(--tw-line);
+	border-radius: var(--tw-radius);
 `;
 
 export const FaqQStyled = styled.button<{ $open?: boolean }>`

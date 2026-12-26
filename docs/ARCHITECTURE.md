@@ -1,6 +1,6 @@
-# Train With Awad — architecture, design, and code style
+# TrainwithAwad — architecture, design, and code style
 
-This document defines how Train With Awad is built. It follows the conventions
+This document defines how TrainwithAwad is built. It follows the conventions
 already in use across the owner's projects: the marketing-plus-admin shape of
 `portfolio`, the frontend conventions of `nitrate` (the newest style), and the
 Go and Docker rules that apply to every project. Read it before you plan a
@@ -10,11 +10,17 @@ The audience is a developer building or extending the site. Where this document
 and a sample in a feature plan disagree, keep the plan's exported interfaces and
 follow the conventions here.
 
+> **Where this document is out of date.** The site now has an admin with
+> database-backed copy, ebooks sell on Payhip (no Stripe, orders, or downloads
+> here), the contact form is a six-step application at `/apply`, testimonials
+> moved to `/results`, legal is three pages, and the theme is black on white.
+> `HANDOFF.md` describes the current shape; the conventions below still apply.
+
 ---
 
 ## 1. What the site is
 
-Train With Awad is the marketing and sales site for a strength coach who works
+TrainwithAwad is the marketing and sales site for a strength coach who works
 online and in person in Northampton. It has three jobs:
 
 1. **Explain the offer** across content pages: home, about, online coaching,
@@ -333,7 +339,7 @@ No styled-components `ThemeProvider`. Declare design tokens as CSS custom
 properties inside the `createGlobalStyle` block in `src/styles/global.ts`, and
 consume them with `var(--tw-accent)`. Server components can read these tokens
 too. Every token is prefixed `--tw-` so it can never collide with one from a
-dependency. This is the `nitrate` `--nt-` system under a Train With Awad prefix,
+dependency. This is the `nitrate` `--nt-` system under a TrainwithAwad prefix,
 and the owner's `claric` uses `--cl-` the same way.
 
 ```ts
@@ -408,7 +414,7 @@ them.
 ## 8. Data layer
 
 One MongoDB instance, reused from the shared Docker container on host port
-`27018`, with Train With Awad's own database name so it does not collide with
+`27018`, with TrainwithAwad's own database name so it does not collide with
 other projects. Connection settings come from env, validated at boot, matching
 the running container exactly. Never assume a host-installed Mongo.
 

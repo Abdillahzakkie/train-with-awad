@@ -203,8 +203,8 @@ export default function AdminSettingsWrapper() {
 
 			<AdminCard title="Branding">
 				<IntroStyled>
-					Your logo, shown in the site header, across the admin, and on the sign-in page. A wide logo on a
-					dark background works best. Upload a PNG, JPG, or SVG, then save.
+					Your logo, shown in the site header, across the admin, and on the sign-in page. A wide logo works
+					best. Upload a PNG, JPG, or SVG, then save.
 				</IntroStyled>
 				<LogoPreviewStyled>
 					<img src={emails.logoUrl || DEFAULT_LOGO} alt="Current logo" />
@@ -237,8 +237,8 @@ export default function AdminSettingsWrapper() {
 
 			<AdminCard title="Notifications">
 				<IntroStyled>
-					Where enquiry and purchase emails are sent from and to. These override the deployment defaults;
-					leave them as they are to keep those.
+					Where application emails are sent from and to. These override the deployment defaults; leave them as
+					they are to keep those.
 				</IntroStyled>
 				<AdminField label="Coach notification email" htmlFor="set-coach">
 					<AdminInput

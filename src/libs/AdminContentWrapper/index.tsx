@@ -31,10 +31,13 @@ const PAGE_LABELS: Record<string, string> = {
 	about: "About",
 	"online-coaching": "Online coaching",
 	"in-person-coaching": "In-person coaching",
-	legal: "Legal",
-	testimonials: "Testimonials",
+	testimonials: "Results",
+	ebooks: "Ebooks",
 	faq: "FAQ",
-	contact: "Contact",
+	contact: "Apply",
+	privacy: "Privacy policy",
+	terms: "Coaching terms",
+	"in-person-terms": "In-person training terms",
 };
 const PAGE_ORDER = Object.keys(PAGE_LABELS);
 
@@ -44,9 +47,12 @@ const SECTION_NAMES: Record<string, string> = {
 	plans: "Ways to train",
 	steps: "How it works",
 	ebookTeaser: "Ebook teaser",
+	ebookList: "Ebook list",
+	packages: "Coaching packages",
+	photos: "Photos",
 	quotes: "Testimonials list",
 	faqList: "FAQ list",
-	contactForm: "Contact form",
+	contactForm: "Application form",
 	features: "Features",
 	stats: "Stats",
 	priceCard: "Price card",
@@ -68,8 +74,25 @@ const FIELD_LABELS: Record<string, string> = {
 	value: "Number",
 	label: "Label",
 	name: "Name",
-	note: "Note",
+	note: "Small text",
+	image: "Photo link",
+	imageAlt: "Photo description",
+	alt: "Photo description",
+	linkLabel: "Small link text",
+	linkHref: "Small link address",
+	intro: "Opening text",
+	nextStart: "Next start date (form answer)",
+	price: "Price",
 };
+
+const FIELD_HINTS: Record<string, string> = {
+	image: "Upload the photo under Images, copy its link, and paste it here. Leave blank for no photo.",
+	imageAlt: "Describes the photo for people who can't see it.",
+	alt: "Describes the photo for people who can't see it.",
+};
+// Fields that hold sentences get the tall box from the start, so it never swaps
+// under the person typing.
+const LONG_FIELDS = ["body", "lede", "intro"];
 
 function humanise(key: string) {
 	const words = key.replace(/-/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -161,13 +184,13 @@ export default function AdminContentWrapper({ initial }: IProps) {
 		const id = `${sectionId}-${path.join("-")}`;
 
 		if (typeof value === "string") {
-			const long = value.length > 60;
+			const long = LONG_FIELDS.includes(key) || value.length > 60;
 			return (
-				<AdminField key={id} label={fieldLabel(key)} htmlFor={id}>
+				<AdminField key={id} label={fieldLabel(key)} htmlFor={id} hint={FIELD_HINTS[key]}>
 					{long ? (
 						<AdminTextarea
 							id={id}
-							rows={3}
+							rows={Math.min(14, Math.max(3, Math.ceil(value.length / 80)))}
 							value={value}
 							onChange={(e) => editField(sectionId, path, e.target.value)}
 						/>

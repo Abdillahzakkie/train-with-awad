@@ -1,28 +1,22 @@
 import { connectToDatabase } from "@/server/db/connect";
 import { Lead, type TLeadDoc } from "@/server/models/Lead";
 import { notifyCoach } from "@/server/services/email";
-import type { TLeadInput } from "@/types";
+import type { TApplication } from "@/types";
 
-// Record one enquiry, then notify the coach. The input is already validated
+// Record one application, then notify the coach. The input is already validated
 // upstream by the route against the shared zod schema.
 //
-// A failed email does not fail the request: the lead is saved, so the email
-// error is logged and swallowed here on purpose, not rethrown.
-export async function createLead(input: TLeadInput): Promise<TLeadDoc> {
+// A failed email does not fail the request: the application is saved, so the
+// email error is logged and swallowed here on purpose, not rethrown.
+export async function createLead(answers: TApplication): Promise<TLeadDoc> {
 	await connectToDatabase();
-	const lead = await Lead.create(input);
+	const { name, email, whatsapp, goal, package: chosen } = answers;
+	const lead = await Lead.create({ name, email, phone: whatsapp, goal, package: chosen, answers });
 
 	try {
-		await notifyCoach({
-			name: lead.name,
-			email: lead.email,
-			phone: lead.phone,
-			mode: lead.mode,
-			goal: lead.goal,
-			source: lead.source,
-		});
+		await notifyCoach({ name, email, whatsapp, goal, package: chosen });
 	} catch (error) {
-		console.error("notify coach failed; lead is saved", { leadId: String(lead._id), error });
+		console.error("notify coach failed; application is saved", { leadId: String(lead._id), error });
 	}
 
 	return lead;

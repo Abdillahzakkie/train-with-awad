@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CONTACT_EMAIL } from "@/content/defaults";
 import { Footer, Header, type IFooterColumn, type INavItem, SiteShell } from "@/layouts";
 import { getSettings } from "@/server/services/settings";
 
@@ -9,12 +10,13 @@ const NAV: INavItem[] = [
 	{ href: "/about", label: "About" },
 	{ href: "/online-coaching", label: "Online coaching" },
 	{ href: "/in-person-coaching", label: "In-person coaching" },
+	{ href: "/results", label: "Results" },
 	{ href: "/ebooks", label: "Ebooks" },
 	{ href: "/faq", label: "FAQ" },
-	{ href: "/contact", label: "Contact" },
+	{ href: "/apply", label: "Apply" },
 ];
 
-const CTA: INavItem = { href: "/contact", label: "Book a free call" };
+const CTA: INavItem = { href: "/apply", label: "Apply for coaching" };
 
 const FOOTER_COLUMNS: IFooterColumn[] = [
 	{
@@ -23,20 +25,30 @@ const FOOTER_COLUMNS: IFooterColumn[] = [
 			{ href: "/about", label: "About" },
 			{ href: "/online-coaching", label: "Online coaching" },
 			{ href: "/in-person-coaching", label: "In-person coaching" },
-			{ href: "/testimonials", label: "Testimonials" },
+			{ href: "/results", label: "Results" },
 			{ href: "/faq", label: "FAQ" },
 		],
 	},
 	{
 		heading: "Start",
+		links: [CTA, { href: "/ebooks", label: "Ebooks and free plans" }],
+	},
+	{
+		heading: "Contact",
 		links: [
-			{ href: "/contact", label: "Book a free call" },
-			{ href: "/ebooks", label: "Browse the ebooks" },
+			{ href: `mailto:${CONTACT_EMAIL}`, label: CONTACT_EMAIL },
+			{ href: "https://instagram.com/trainwithawad", label: "Instagram" },
+			{ href: "https://tiktok.com/@trainwithawad", label: "TikTok" },
+			{ href: "https://youtube.com/@trainwithawad", label: "YouTube" },
 		],
 	},
 	{
 		heading: "Legal",
-		links: [{ href: "/legal", label: "Privacy & terms" }],
+		links: [
+			{ href: "/privacy", label: "Privacy policy" },
+			{ href: "/terms", label: "Coaching terms" },
+			{ href: "/in-person-terms", label: "In-person training terms" },
+		],
 	},
 ];
 
@@ -47,8 +59,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
 			header={<Header logoUrl={logoUrl} items={NAV} cta={CTA} />}
 			footer={
 				<Footer
-					brand="Train With Awad"
-					tagline="Strength coaching · Northampton & online"
+					brand="TrainwithAwad"
+					tagline="Fitness coach and personal trainer. Online and in Northampton."
 					columns={FOOTER_COLUMNS}
 				/>
 			}

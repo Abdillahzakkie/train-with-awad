@@ -10,12 +10,10 @@ interface ICounts {
 	faq: number;
 	plans: number;
 	leads: number;
-	orders: number;
 }
 
 const TILES: { key: keyof ICounts; label: string }[] = [
 	{ key: "leads", label: "Enquiries" },
-	{ key: "orders", label: "Orders" },
 	{ key: "ebooks", label: "Ebooks" },
 	{ key: "plans", label: "Coaching plans" },
 	{ key: "testimonials", label: "Testimonials" },
@@ -24,7 +22,6 @@ const TILES: { key: keyof ICounts; label: string }[] = [
 
 const LINKS: { href: string; label: string }[] = [
 	{ href: "/admin/leads", label: "Enquiries" },
-	{ href: "/admin/orders", label: "Orders" },
 	{ href: "/admin/content", label: "Pages & text" },
 	{ href: "/admin/ebooks", label: "Ebooks" },
 	{ href: "/admin/plans", label: "Coaching plans" },

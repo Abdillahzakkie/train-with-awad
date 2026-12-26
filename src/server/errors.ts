@@ -12,12 +12,3 @@ export class ServiceError extends Error {
 		this.status = status;
 	}
 }
-
-// Stripe is not configured in this environment (placeholder key). A route maps
-// this to 503 so the caller learns payments are unavailable, not that the
-// request was malformed.
-export class StripeDisabledError extends ServiceError {
-	constructor() {
-		super("stripe_disabled", "Stripe is not configured in this environment.", 503);
-	}
-}

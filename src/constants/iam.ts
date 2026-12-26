@@ -1,4 +1,4 @@
-// The IAM vocabulary for the Train With Awad admin: a flat resource→level map,
+// The IAM vocabulary for the TrainwithAwad admin: a flat resource→level map,
 // no policy engine. Pure and isomorphic — safe to import from client UI and the
 // server alike. Server-only enforcement lives in @/server/iam.
 
@@ -10,7 +10,6 @@ export const RESOURCES = [
 	"faq",
 	"plans",
 	"leads",
-	"orders",
 	"media",
 	"settings",
 	"team",

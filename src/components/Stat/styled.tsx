@@ -14,9 +14,6 @@ export const StatValStyled = styled.span`
 	letter-spacing: -0.025em;
 	font-variant-numeric: tabular-nums;
 	color: var(--tw-accent);
-	/* The approved stat glow, reusing the accent-glow token so no colour is a
-	   literal. The token is a valid text-shadow (offset, blur, colour). */
-	text-shadow: var(--tw-accent-glow);
 `;
 
 export const StatLabelStyled = styled.span`

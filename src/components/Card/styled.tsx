@@ -6,7 +6,6 @@ export const CardStyled = styled.div`
 	border: 1px solid var(--tw-line);
 	border-radius: var(--tw-radius);
 	padding: var(--tw-pad);
-	box-shadow: var(--tw-card-shadow);
 
 	h5 {
 		margin: 0 0 10px;

@@ -1,5 +1,6 @@
-// The ebook catalogue. Prices are display values; Stripe holds the charged
-// price (ARCHITECTURE.md §9). Titles and prices are fixed.
+// The ebook record, and the Payhip page and cover for each published book. The
+// catalogue itself lives in the database; these fill a book's buy link or cover
+// when the admin has not set one.
 
 export interface IEbook {
 	slug: string;
@@ -7,32 +8,17 @@ export interface IEbook {
 	blurb: string;
 	priceGBP: number;
 	cover: string;
-	stripePriceId: string;
+	buyUrl: string;
 }
 
-export const EBOOKS: IEbook[] = [
-	{
-		slug: "strength-foundations",
-		title: "Strength Foundations",
-		blurb: "Add weight to the squat, hinge, press and pull over twelve weeks you can run in any gym.",
-		priceGBP: 9.99,
-		cover: "/ebooks/strength-foundations.png",
-		stripePriceId: "price_placeholder_strength-foundations",
-	},
-	{
-		slug: "eat-to-perform",
-		title: "Eat to Perform",
-		blurb: "Eat to train harder and recover faster, without weighing a single meal.",
-		priceGBP: 7.99,
-		cover: "/ebooks/eat-to-perform.png",
-		stripePriceId: "price_placeholder_eat-to-perform",
-	},
-	{
-		slug: "train-anywhere",
-		title: "Train Anywhere",
-		blurb: "Keep your strength when you travel or the gym shuts, with full sessions using dumbbells or none.",
-		priceGBP: 8.99,
-		cover: "/ebooks/train-anywhere.png",
-		stripePriceId: "price_placeholder_train-anywhere",
-	},
-];
+export const EBOOK_LINKS: Record<string, { buyUrl: string; cover: string }> = {
+	"skinny-to-strong": { buyUrl: "https://payhip.com/b/EsJgq", cover: "/photos/cover-skinny-to-strong.jpg" },
+	"ramadan-strong": { buyUrl: "https://payhip.com/b/wYOAr", cover: "/photos/cover-ramadan-strong.jpg" },
+	"halal-muscle-kitchen": { buyUrl: "https://payhip.com/b/13B7H", cover: "/photos/cover-halal-muscle-kitchen.jpg" },
+	"bulk-right": { buyUrl: "https://payhip.com/b/bD5c3", cover: "/photos/cover-bulk-right.jpg" },
+	"winter-arc-starter": { buyUrl: "https://payhip.com/b/8mBMO", cover: "/photos/cover-winter-arc-starter.jpg" },
+};
+
+export function ebookPrice(priceGBP: number): string {
+	return priceGBP === 0 ? "Free" : `£${priceGBP.toFixed(2)}`;
+}

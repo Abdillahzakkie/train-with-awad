@@ -1,10 +1,6 @@
 "use client";
 import styled, { css } from "styled-components";
 
-export const HeroBandStyled = styled.section`
-	background: var(--tw-hero-glow);
-`;
-
 export const HeroInnerStyled = styled.div<{ $center?: boolean }>`
 	display: flex;
 	flex-direction: column;
@@ -52,17 +48,12 @@ export const HeroActionsStyled = styled.div`
 	margin-top: 4px;
 `;
 
-export const HeroMediaStyled = styled.div`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 220px;
+// Under the button. The height cap keeps a portrait photo from filling the page.
+export const HeroImageStyled = styled.img`
+	width: 100%;
+	max-height: 560px;
 	margin-top: 6px;
-	border: 1px solid var(--tw-line-2);
 	border-radius: var(--tw-radius);
-	background: var(--tw-card-bg);
-	box-shadow: var(--tw-card-shadow);
-	color: var(--tw-text-3);
-	font-size: var(--tw-fs-sm);
-	font-weight: 600;
+	object-fit: cover;
+	object-position: center 30%;
 `;
