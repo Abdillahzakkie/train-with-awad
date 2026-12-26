@@ -2,7 +2,7 @@
 
 import styled from "styled-components";
 
-// One image tile in the media grid. Colours are --adm-* tokens from adminTheme.
+// One image or video tile in the media grid. Colours are --adm-* tokens from adminTheme.
 export const MediaTileStyled = styled.div`
 	display: flex;
 	flex-direction: column;
@@ -12,7 +12,8 @@ export const MediaTileStyled = styled.div`
 	padding: var(--adm-pad);
 	background: var(--adm-surface);
 
-	img {
+	img,
+	video {
 		width: 100%;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;

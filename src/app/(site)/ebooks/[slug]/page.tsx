@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Button, Hero, Hint, Price, Section } from "@/components";
+import { Button, Hero, Hint, Media, Price, Section } from "@/components";
 import { ebookPrice } from "@/content";
 import { getEbooks } from "@/server/data";
 import { shareMetadata } from "../../_metadata";
@@ -75,7 +75,7 @@ export default async function EbookPage(props: IPageProps) {
 					dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
 				/>
 				<div style={LAYOUT}>
-					{ebook.cover && <img src={ebook.cover} alt={`${ebook.title} cover`} style={COVER} />}
+					{ebook.cover && <Media src={ebook.cover} alt={`${ebook.title} cover`} style={COVER} />}
 					<div style={DETAIL}>
 						<Price style={{ fontSize: "var(--tw-fs-xl)" }}>{price}</Price>
 						{ebook.buyUrl && (

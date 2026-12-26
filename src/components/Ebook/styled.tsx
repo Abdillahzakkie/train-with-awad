@@ -21,7 +21,8 @@ export const ECoverStyled = styled.div`
 	font-size: var(--tw-fs-sm);
 	font-weight: 600;
 
-	img {
+	img,
+	video {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

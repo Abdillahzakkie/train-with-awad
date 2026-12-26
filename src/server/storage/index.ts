@@ -16,10 +16,9 @@ export const publicUrl = (key: string) => provider.publicUrl(key);
 export const ensureStorageReady = () => provider.ensureReady();
 export const uploadObject = (key: string, body: Uint8Array, contentType: string) =>
 	provider.upload(key, body, contentType);
+export const signUpload = (key: string, contentType: string) => provider.signUpload(key, contentType);
 export const listObjects = (prefix?: string) => provider.list(prefix);
 export const deleteObject = (key: string) => provider.remove(key);
 export const objectExists = (key: string) => provider.exists(key);
 export const copyObject = (srcKey: string, destKey: string) => provider.copy(srcKey, destKey);
 export const getObjectStream = (key: string) => provider.getStream(key);
-
-export type { IStorageObject, TMediaKind } from "./types";

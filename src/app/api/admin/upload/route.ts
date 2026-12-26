@@ -1,8 +1,9 @@
 import { deleteObject, ensureStorageReady, listObjects, uploadObject } from "@/server/storage";
 import { errorResponse, guard } from "../_guard";
+import { uploadKey } from "./_key";
 
-// Receives the file itself (multipart) and stores it server-side, so the
-// browser never PUTs to storage directly.
+// Receives a small file (multipart) and stores it server-side. A larger one goes
+// straight to storage with a ticket from ./sign.
 export async function POST(req: Request) {
 	try {
 		await guard("media", "full");
@@ -10,10 +11,12 @@ export async function POST(req: Request) {
 		const file = form.get("file");
 		if (!(file instanceof File)) return Response.json({ error: "A file is required." }, { status: 400 });
 		await ensureStorageReady();
-		const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-		const key = `uploads/${Date.now()}-${safeName}`;
 		const bytes = new Uint8Array(await file.arrayBuffer());
-		const { publicUrl } = await uploadObject(key, bytes, file.type || "application/octet-stream");
+		const { key, publicUrl } = await uploadObject(
+			uploadKey(file.name),
+			bytes,
+			file.type || "application/octet-stream",
+		);
 		return Response.json({ url: publicUrl, key });
 	} catch (e) {
 		return errorResponse(e);

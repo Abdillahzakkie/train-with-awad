@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import useSWR from "swr";
 import { api, fetcher } from "@/constants";
 import { AdminButton, AdminCard, AdminField, AdminInput, AdminModal, AdminNotice, PageHeader } from "@/libs/adminUi";
+import { uploadMedia } from "@/libs/uploadMedia";
 import { IntroStyled, LogoPreviewStyled, PasskeyListStyled } from "./styled";
 
 // Matches DEFAULT_LOGO_URL on the server; used for the preview and the reset.
@@ -124,10 +125,8 @@ export default function AdminSettingsWrapper() {
 		setNotice("");
 		setLogoBusy(true);
 		try {
-			const form = new FormData();
-			form.append("file", file);
-			const res = await api().post<{ url: string }>("/api/admin/upload", form);
-			editEmails({ logoUrl: res.data.url });
+			const logoUrl = await uploadMedia(file);
+			editEmails({ logoUrl });
 			setNotice("Logo uploaded. Save to apply it across the site.");
 		} catch {
 			setError("That upload didn't work. Use a PNG, JPG, or SVG image.");

@@ -48,6 +48,11 @@ With a placeholder key, email sends are logged instead of sent.
   holds the live copy; `withDefaults()` adds what a stored page lacks and never
   overwrites a stored field.
 - `src/server` — config, db, models, zod validators, services.
+- Images and videos: any asset field takes either, and `components/Media` renders
+  whichever the link is. `libs/MediaField` is the admin picker. Files over 4 MB go
+  from the browser straight to storage with a signed ticket, because the host caps
+  a request body at 4.5 MB. ImageKit needs `IMAGEKIT_PUBLIC_KEY`; an S3 bucket
+  needs a CORS rule that allows PUT.
 - `src/styles` — design tokens in `global.ts`, JS-read values in `colors.ts`.
 
 ## Testing notes

@@ -7,7 +7,8 @@ export const PhotosStyled = styled.div`
 	grid-template-columns: 1fr;
 	gap: var(--tw-gap);
 
-	img {
+	img,
+	video {
 		width: 100%;
 		aspect-ratio: 1125 / 681;
 		border-radius: var(--tw-radius);
