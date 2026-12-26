@@ -18,6 +18,19 @@ export async function GET(_req: Request, ctx: Params) {
 	}
 }
 
+export async function DELETE(_req: Request, ctx: Params) {
+	try {
+		await guard("leads", "full");
+		await connectToDatabase();
+		const { id } = await ctx.params;
+		const doc = await Lead.findByIdAndDelete(id).lean();
+		if (!doc) return Response.json({ error: "Not found." }, { status: 404 });
+		return Response.json({ ok: true });
+	} catch (e) {
+		return errorResponse(e);
+	}
+}
+
 export async function PATCH(req: Request, ctx: Params) {
 	try {
 		await guard("leads", "full");

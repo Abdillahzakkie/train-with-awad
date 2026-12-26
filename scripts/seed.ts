@@ -1,7 +1,7 @@
 // Idempotent seeder for the admin/CMS data foundation. Run with `pnpm seed`.
 //
 // It writes the default site content once (never clobbering edited copy) and
-// upserts the ebook/testimonial/faq/plan collections from the typed content
+// upserts the faq/plan collections from the typed content
 // modules, keyed by a natural key so re-running makes no duplicates.
 //
 // seedAdmin(): creates the owner AdminUser and the Owner/Editor/Viewer system
@@ -9,19 +9,17 @@
 
 import { existsSync } from "node:fs";
 import process from "node:process";
+import mongoose from "mongoose";
 import { RESOURCES, type TPolicyDocument, type TResource } from "@/constants/iam";
-import { EBOOKS, FAQS, PLANS, TESTIMONIALS } from "@/content";
+import { FAQS, PLANS } from "@/content";
 import { DEFAULT_SITE_CONTENT } from "@/content/defaults";
 import { hashPassword } from "@/server/auth";
 import { AdminUser } from "@/server/models/AdminUser";
-import { Ebook } from "@/server/models/Ebook";
 import { Faq } from "@/server/models/Faq";
 import { Group } from "@/server/models/Group";
 import { Plan } from "@/server/models/Plan";
 import { Policy } from "@/server/models/Policy";
 import { SiteContent } from "@/server/models/SiteContent";
-import { Testimonial } from "@/server/models/Testimonial";
-import mongoose from "mongoose";
 
 // Load local env before importing anything that reads process.env (the server
 // config validates env at module load). connectToDatabase is imported after.
@@ -51,19 +49,18 @@ async function upsertAll(model: any, items: Record<string, any>[], keyField: str
 
 // The three system policies, as resource→level grant documents. Owner holds every
 // resource at full; Viewer every resource at read; Editor manages content and
-// reads leads/orders. Rebuilt from RESOURCES so a new resource is covered.
+// reads leads. Rebuilt from RESOURCES so a new resource is covered.
 const ownerDoc = Object.fromEntries(RESOURCES.map((r) => [r, "full"])) as TPolicyDocument;
 const viewerDoc = Object.fromEntries(RESOURCES.map((r) => [r, "read"])) as TPolicyDocument;
 const EDITOR_FULL: TResource[] = ["content", "ebooks", "testimonials", "faq", "plans", "media"];
 const editorDoc: TPolicyDocument = {
 	...(Object.fromEntries(EDITOR_FULL.map((r) => [r, "full"])) as TPolicyDocument),
 	leads: "read",
-	orders: "read",
 };
 
 const SYSTEM_POLICIES = [
 	{ name: "Owner", description: "Full access to every section.", document: ownerDoc },
-	{ name: "Editor", description: "Manage content; read leads and orders.", document: editorDoc },
+	{ name: "Editor", description: "Manage content; read leads.", document: editorDoc },
 	{ name: "Viewer", description: "Read-only access to every section.", document: viewerDoc },
 ] as const;
 
@@ -142,8 +139,6 @@ async function main() {
 			: "SiteContent: already present, left untouched",
 	);
 
-	await upsertAll(Ebook, EBOOKS, "slug", "Ebook");
-	await upsertAll(Testimonial, TESTIMONIALS, "name", "Testimonial");
 	await upsertAll(Faq, FAQS, "question", "Faq");
 	await upsertAll(Plan, PLANS, "name", "Plan");
 

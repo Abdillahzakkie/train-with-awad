@@ -4,14 +4,12 @@ import styled, { css } from "styled-components";
 export type TButtonVariant = "primary" | "secondary" | "outline" | "ghost";
 export type TButtonSize = "md" | "lg";
 
-// One amber primary for the single conversion action; the rest recede. Values
-// mirror the .btn classes in design/mockups/system.css.
+// One black primary for the single conversion action; the rest recede.
 const VARIANTS: Record<TButtonVariant, ReturnType<typeof css>> = {
 	primary: css`
-		background: var(--tw-accent-grad);
+		background: var(--tw-accent);
 		border-color: var(--tw-accent);
 		color: var(--tw-accent-ink);
-		box-shadow: var(--tw-accent-glow);
 	`,
 	secondary: css`
 		background: var(--tw-surface-2);
@@ -26,7 +24,7 @@ const VARIANTS: Record<TButtonVariant, ReturnType<typeof css>> = {
 	ghost: css`
 		background: transparent;
 		border-color: transparent;
-		color: var(--tw-text-2);
+		color: var(--tw-text);
 	`,
 };
 

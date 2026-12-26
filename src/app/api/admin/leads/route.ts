@@ -8,7 +8,7 @@ export async function GET() {
 		await guard("leads", "read");
 		await connectToDatabase();
 		const docs = await Lead.find().sort({ createdAt: -1 }).lean();
-		return Response.json({ items: docs.map((d) => clean(d)) });
+		return Response.json({ items: docs.map((d) => ({ ...clean(d), createdAt: d.createdAt })) });
 	} catch (e) {
 		return errorResponse(e);
 	}

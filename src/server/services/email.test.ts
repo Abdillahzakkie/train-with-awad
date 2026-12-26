@@ -6,7 +6,7 @@ import { notifyCoach, sendEmail } from "@/server/services/email";
 describe("email service with email disabled", () => {
 	it("skips the real send and returns ok", async () => {
 		const info = vi.spyOn(console, "info").mockImplementation(() => {});
-		const result = await sendEmail({ to: "a@example.com", subject: "Hi", html: "<p>Hi</p>" });
+		const result = await sendEmail({ to: "a@example.com", subject: "Hi", text: "Hi" });
 		expect(result).toEqual({ ok: true });
 		expect(info).toHaveBeenCalled();
 		info.mockRestore();
@@ -14,7 +14,12 @@ describe("email service with email disabled", () => {
 
 	it("notifies the coach without throwing", async () => {
 		vi.spyOn(console, "info").mockImplementation(() => {});
-		const result = await notifyCoach({ name: "Sam", email: "sam@example.com", mode: "online" });
+		const result = await notifyCoach({
+			name: "Sam",
+			email: "sam@example.com",
+			goal: "Other",
+			package: "3 months, £297",
+		});
 		expect(result).toEqual({ ok: true });
 	});
 });

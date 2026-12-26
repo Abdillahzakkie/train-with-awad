@@ -4,8 +4,6 @@ import { z } from "zod";
 // Each prefix marks a value that signals "skip the real call" rather than fail.
 const PLACEHOLDER_PREFIXES = {
 	resend: "re_placeholder",
-	stripeSecret: "sk_test_placeholder",
-	stripeWebhook: "whsec_placeholder",
 } as const;
 
 const envSchema = z.object({
@@ -14,8 +12,6 @@ const envSchema = z.object({
 	RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
 	EMAIL_FROM: z.string().min(1, "EMAIL_FROM is required"),
 	COACH_NOTIFY_EMAIL: z.string().email("COACH_NOTIFY_EMAIL must be an email address"),
-	STRIPE_SECRET_KEY: z.string().min(1, "STRIPE_SECRET_KEY is required"),
-	STRIPE_WEBHOOK_SECRET: z.string().min(1, "STRIPE_WEBHOOK_SECRET is required"),
 	NEXT_PUBLIC_SITE_URL: z.string().url("NEXT_PUBLIC_SITE_URL must be an absolute URL"),
 });
 
@@ -29,19 +25,12 @@ if (!parsed.success) {
 const env = parsed.data;
 
 const emailEnabled = !env.RESEND_API_KEY.startsWith(PLACEHOLDER_PREFIXES.resend);
-const stripeEnabled =
-	!env.STRIPE_SECRET_KEY.startsWith(PLACEHOLDER_PREFIXES.stripeSecret) &&
-	!env.STRIPE_WEBHOOK_SECRET.startsWith(PLACEHOLDER_PREFIXES.stripeWebhook);
 
-// Placeholder keys are allowed in every environment, so the site deploys and
-// runs without real payment or email config. Each feature degrades on its own at
-// request time rather than blocking the build or the whole app: checkout and the
-// Stripe webhook throw StripeDisabledError (a 503) when Stripe is disabled, and
-// email sends are skipped when email is disabled. Set real keys to enable them.
+// A placeholder key is allowed in every environment, so the site deploys and runs
+// without real email config: sends are skipped until a real key is set.
 export const config = {
 	...env,
 	emailEnabled,
-	stripeEnabled,
 } as const;
 
 export type TConfig = typeof config;

@@ -208,7 +208,12 @@ export default function AdminPlansWrapper() {
 								onChange={(e) => setForm({ ...form, name: e.target.value })}
 							/>
 						</AdminField>
-						<AdminField label="Price" htmlFor="p-price" required hint="For example: £120/mo or From £7.99.">
+						<AdminField
+							label="Price"
+							htmlFor="p-price"
+							required
+							hint="For example: £40/session or From £297."
+						>
 							<AdminInput
 								id="p-price"
 								value={form.priceLabel}

@@ -1,27 +1,25 @@
 import type { MetadataRoute } from "next";
-import { EBOOKS } from "@/content";
+import { SITE_URL } from "@/constants/site";
+import { getEbooks } from "@/server/data";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Per request, so an ebook published in the admin appears without a deploy.
+export const dynamic = "force-dynamic";
 
-// Built from the content modules and ebook slugs, so adding an ebook flows
-// through to the sitemap without a second edit. Post-purchase pages (/order)
-// stay out — they are not content to index.
-export default function sitemap(): MetadataRoute.Sitemap {
-	const lastModified = new Date();
-	const staticPaths = [
-		"",
-		"/about",
-		"/online-coaching",
-		"/in-person-coaching",
-		"/ebooks",
-		"/testimonials",
-		"/faq",
-		"/contact",
-		"/legal",
-	];
+const PATHS = [
+	"",
+	"/about",
+	"/online-coaching",
+	"/in-person-coaching",
+	"/results",
+	"/ebooks",
+	"/faq",
+	"/apply",
+	"/privacy",
+	"/terms",
+	"/in-person-terms",
+];
 
-	return [
-		...staticPaths.map((path) => ({ url: `${SITE_URL}${path}`, lastModified })),
-		...EBOOKS.map((ebook) => ({ url: `${SITE_URL}/ebooks/${ebook.slug}`, lastModified })),
-	];
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+	const ebooks = await getEbooks({ publishedOnly: true });
+	return [...PATHS, ...ebooks.map((ebook) => `/ebooks/${ebook.slug}`)].map((path) => ({ url: `${SITE_URL}${path}` }));
 }

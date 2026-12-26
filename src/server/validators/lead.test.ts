@@ -1,40 +1,39 @@
 import { describe, expect, it } from "vitest";
-import { leadSchema } from "@/server/validators/lead";
+import { APPLICATION_STEPS } from "@/content/application";
+import { applicationSchema } from "@/server/validators/lead";
+import { VALID_APPLICATION } from "@/server/validators/lead.fixture";
 
-describe("leadSchema", () => {
-	const valid = { name: "Sam Lifter", email: "sam@example.com", mode: "online" as const };
+const accepts = (patch: Record<string, unknown>) =>
+	applicationSchema.safeParse({ ...VALID_APPLICATION, ...patch }).success;
 
-	it("accepts a minimal valid enquiry", () => {
-		const result = leadSchema.safeParse(valid);
-		expect(result.success).toBe(true);
+describe("applicationSchema", () => {
+	it("accepts a complete application, with or without the optional answers", () => {
+		expect(accepts({})).toBe(true);
+		expect(accepts({ whatsapp: undefined, diet: undefined, healthDetails: "", extra: undefined })).toBe(true);
 	});
 
-	it("trims whitespace around the name and email", () => {
-		const result = leadSchema.safeParse({ ...valid, name: "  Sam  ", email: "  sam@example.com  " });
-		expect(result.success).toBe(true);
-		if (result.success) {
-			expect(result.data.name).toBe("Sam");
-			expect(result.data.email).toBe("sam@example.com");
-		}
+	it.each(
+		APPLICATION_STEPS.flatMap((step) => step.questions)
+			.filter((question) => !question.optional)
+			.map((question) => question.name),
+	)("requires %s", (name) => {
+		expect(accepts({ [name]: undefined })).toBe(false);
 	});
 
-	it("rejects a missing email", () => {
-		const result = leadSchema.safeParse({ name: "Sam", mode: "online" });
-		expect(result.success).toBe(false);
+	it.each([
+		["an unticked health consent", { healthConsent: false }],
+		["an unticked contact consent", { contactConsent: false }],
+		["blank text", { name: "   " }],
+		["an invalid email", { email: "not-an-email" }],
+		["an age under 16", { age: "15" }],
+		["an age that is not a number", { age: "abc" }],
+		["a choice outside the list", { heart: "Maybe" }],
+		["an over-long answer", { why: "x".repeat(3001) }],
+	])("rejects %s", (_label, patch) => {
+		expect(accepts(patch)).toBe(false);
 	});
 
-	it("rejects an invalid email", () => {
-		const result = leadSchema.safeParse({ ...valid, email: "not-an-email" });
-		expect(result.success).toBe(false);
-	});
-
-	it("rejects a mode outside the allowed set", () => {
-		const result = leadSchema.safeParse({ ...valid, mode: "hybrid" });
-		expect(result.success).toBe(false);
-	});
-
-	it("accepts the optional phone and goal", () => {
-		const result = leadSchema.safeParse({ ...valid, phone: "07123 456789", goal: "Squat 140kg" });
-		expect(result.success).toBe(true);
+	it("drops fields the form does not have", () => {
+		expect(applicationSchema.parse({ ...VALID_APPLICATION, status: "Handled" })).not.toHaveProperty("status");
 	});
 });

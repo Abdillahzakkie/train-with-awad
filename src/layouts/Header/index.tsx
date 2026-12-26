@@ -42,7 +42,6 @@ export default function Header({ logoUrl, items, activeHref, cta }: IHeaderProps
 						<NavLinkStyled
 							key={item.href}
 							href={item.href}
-							$on={item.href === activeHref}
 							aria-current={item.href === activeHref ? "page" : undefined}
 						>
 							{item.label}

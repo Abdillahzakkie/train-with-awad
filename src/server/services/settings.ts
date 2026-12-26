@@ -8,7 +8,7 @@ export const DEFAULT_LOGO_URL = "/brand/logo.jpg";
 
 // The non-secret, admin-editable runtime settings. Each falls back to its env
 // value (or a built-in default) when unset, so a fresh install works from env
-// alone and the admin can override without a redeploy. Secrets (Stripe, Resend,
+// alone and the admin can override without a redeploy. Secrets (Resend,
 // JWT, S3) are NOT here — they stay in env.
 export interface SiteSettings {
 	coachNotifyEmail: string;

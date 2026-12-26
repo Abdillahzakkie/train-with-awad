@@ -10,12 +10,10 @@ export const PlanStyled = styled.div<{ $featured?: boolean }>`
 	background: var(--tw-card-bg);
 	border: 1px solid var(--tw-line);
 	border-radius: var(--tw-radius);
-	box-shadow: var(--tw-card-shadow);
 	${({ $featured }) =>
 		$featured &&
 		css`
-			border-color: var(--tw-accent);
-			box-shadow: var(--tw-accent-glow);
+			border: 2px solid var(--tw-accent);
 		`}
 `;
 
@@ -71,19 +69,14 @@ export const PFeatStyled = styled.ul`
 		display: flex;
 		gap: 10px;
 		font-size: var(--tw-fs-sm);
-		color: var(--tw-text-2);
+		color: var(--tw-text);
 		line-height: 1.4;
 	}
 
 	li::before {
-		content: "";
-		width: 18px;
-		height: 18px;
-		margin-top: 1px;
-		border-radius: 50%;
+		content: "✓";
 		flex: none;
-		background: var(--tw-ok-bg);
-		border: 1px solid var(--tw-ok);
+		font-weight: 800;
 	}
 `;
 

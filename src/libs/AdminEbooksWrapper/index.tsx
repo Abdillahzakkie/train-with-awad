@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EBOOK_LINKS, ebookPrice } from "@/content/ebooks";
 import { reorderedIds, useAdminCollection } from "@/libs/adminCollection";
 import {
 	AdminButton,
@@ -24,7 +25,7 @@ interface IEbookItem {
 	blurb: string;
 	priceGBP: number;
 	cover: string;
-	stripePriceId: string;
+	buyUrl: string;
 	status: TStatus;
 }
 
@@ -34,7 +35,7 @@ interface IEbookForm {
 	blurb: string;
 	priceGBP: string;
 	cover: string;
-	stripePriceId: string;
+	buyUrl: string;
 	status: TStatus;
 }
 
@@ -44,9 +45,12 @@ const EMPTY: IEbookForm = {
 	blurb: "",
 	priceGBP: "",
 	cover: "",
-	stripePriceId: "",
+	buyUrl: "",
 	status: "Draft",
 };
+
+// A pasted "payhip.com/b/…" would open as a page on this site.
+const withScheme = (url: string) => (!url || /^https?:\/\//i.test(url) ? url : `https://${url}`);
 
 const slugify = (value: string) =>
 	value
@@ -73,8 +77,8 @@ export default function AdminEbooksWrapper() {
 			title: item.title,
 			blurb: item.blurb,
 			priceGBP: String(item.priceGBP),
-			cover: item.cover,
-			stripePriceId: item.stripePriceId,
+			cover: item.cover || EBOOK_LINKS[item.slug]?.cover || "",
+			buyUrl: item.buyUrl || EBOOK_LINKS[item.slug]?.buyUrl || "",
 			status: item.status,
 		});
 	};
@@ -88,7 +92,7 @@ export default function AdminEbooksWrapper() {
 			blurb: form.blurb,
 			priceGBP: Number(form.priceGBP) || 0,
 			cover: form.cover,
-			stripePriceId: form.stripePriceId,
+			buyUrl: withScheme(form.buyUrl.trim()),
 			status: form.status,
 		};
 		try {
@@ -147,7 +151,7 @@ export default function AdminEbooksWrapper() {
 					{items.map((item, i) => (
 						<tr key={item.id}>
 							<td>{item.title}</td>
-							<td>£{item.priceGBP.toFixed(2)}</td>
+							<td>{ebookPrice(item.priceGBP)}</td>
 							<td>
 								<AdminToggle
 									checked={item.status === "Published"}
@@ -226,7 +230,12 @@ export default function AdminEbooksWrapper() {
 								onChange={(e) => setForm({ ...form, blurb: e.target.value })}
 							/>
 						</AdminField>
-						<AdminField label="Price in pounds" htmlFor="e-price" required hint="For example: 9.99.">
+						<AdminField
+							label="Price in pounds"
+							htmlFor="e-price"
+							required
+							hint="For example: 9.99. Use 0 for a free one. Payhip sets what the buyer pays."
+						>
 							<AdminInput
 								id="e-price"
 								type="number"
@@ -244,14 +253,14 @@ export default function AdminEbooksWrapper() {
 							/>
 						</AdminField>
 						<AdminField
-							label="Stripe price ID"
-							htmlFor="e-stripe"
-							hint="From your Stripe dashboard. It sets the amount a buyer is charged."
+							label="Buy link"
+							htmlFor="e-buy"
+							hint="The book's Payhip page, for example https://payhip.com/b/EsJgq. The Buy button opens it."
 						>
 							<AdminInput
-								id="e-stripe"
-								value={form.stripePriceId}
-								onChange={(e) => setForm({ ...form, stripePriceId: e.target.value })}
+								id="e-buy"
+								value={form.buyUrl}
+								onChange={(e) => setForm({ ...form, buyUrl: e.target.value })}
 							/>
 						</AdminField>
 						<AdminToggle

@@ -1,13 +1,17 @@
 import { type HydratedDocument, type InferSchemaType, type Model, model, models, Schema } from "mongoose";
 
-// A booking enquiry from the contact form. See ARCHITECTURE.md section 8.
+// A coaching application. The top-level fields are what the enquiry list and the
+// notification email show; `answers` holds every answer, health check included.
+// Enquiries from the older contact form have a mode and no answers.
 const leadSchema = new Schema(
 	{
 		name: { type: String, required: true },
 		email: { type: String, required: true },
 		phone: { type: String },
-		mode: { type: String, enum: ["online", "in-person"], required: true },
+		mode: { type: String, enum: ["online", "in-person"] },
 		goal: { type: String },
+		package: { type: String },
+		answers: { type: Schema.Types.Mixed },
 		source: { type: String },
 		// Admin triage: a new enquiry is "New" until an admin marks it "Handled".
 		status: { type: String, enum: ["New", "Handled"], default: "New" },

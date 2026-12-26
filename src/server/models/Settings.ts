@@ -1,7 +1,7 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Model, model, Schema } from "mongoose";
 
 // One keyed document holding the editable, non-secret runtime settings — the
-// addresses enquiry and purchase emails use. Secrets stay in env; only these
+// addresses application emails use. Secrets stay in env; only these
 // operator-facing values live here, with env as the fallback.
 const settingsSchema = new Schema(
 	{

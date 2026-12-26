@@ -2,30 +2,13 @@
 // from `@/types` rather than reaching into the server validators directly.
 
 export type { TLeadDoc } from "@/server/models/Lead";
-export type { TOrderDoc } from "@/server/models/Order";
-export type { TCheckoutInput } from "@/server/validators/checkout";
-export type { TLeadInput } from "@/server/validators/lead";
-
-// Which coaching an enquiry is about.
-export type TCoachingMode = "online" | "in-person";
-
-// An ebook catalogue slug. The catalogue itself lives in `src/content`; the
-// server treats a slug as opaque and validates it against that module.
-export type TEbookSlug = string;
-
-// The fields `stripe.createCheckoutSession` needs from a content ebook. A route
-// passes the matching entry from `content/ebooks`.
-export interface ICheckoutEbook {
-	slug: TEbookSlug;
-	title: string;
-	stripePriceId: string;
-}
+export type { TApplication } from "@/server/validators/lead";
 
 // A transactional email the server sends through the email service.
 export interface IEmailMessage {
 	to: string;
 	subject: string;
-	html: string;
+	text: string;
 }
 
 // The editable-content contract. A page is an ordered list of sections; a
@@ -51,4 +34,13 @@ export interface ISitePage {
 
 export interface SiteContentData {
 	pages: Record<string, ISitePage>;
+}
+
+// One coaching package on the online coaching page. The application form offers
+// the same list.
+export interface IPackage {
+	name: string;
+	price: string;
+	note: string;
+	ctaLabel: string;
 }

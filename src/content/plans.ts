@@ -1,5 +1,6 @@
-// The three "ways to train" cards on the home page. priceLabel is display copy
-// — money renders as money. ctaHref points at the page that sells each one.
+// The three "ways to train" cards on the home page, seeded into an empty
+// database. priceLabel is display copy. ctaHref points at the page that sells
+// each one.
 
 export interface IPlan {
 	name: string;
@@ -13,32 +14,30 @@ export interface IPlan {
 export const PLANS: IPlan[] = [
 	{
 		name: "Online coaching",
-		priceLabel: "£120/mo",
-		blurb: "Your coach in your pocket, wherever you lift.",
+		priceLabel: "From £297",
+		blurb: "I build your plan. You do the work. We check in every week. 3, 4 or 6 months, and they all work out at £99 a month.",
 		features: [
-			"A fresh plan in your app each week",
-			"Form feedback within a day",
-			"A weekly check-in that moves you on",
+			"Custom training plan",
+			"Halal-friendly nutrition",
+			"Form reviews on video",
+			"Message me any time",
+			"Plan adapts for Ramadan",
 		],
 		featured: true,
 		ctaHref: "/online-coaching",
 	},
 	{
 		name: "In-person coaching",
-		priceLabel: "£45/session",
-		blurb: "One to one in Northampton, hands on the bar.",
-		features: [
-			"Technique fixed while you lift",
-			"A plan for the days you train alone",
-			"Mornings, evenings, and weekends",
-		],
+		priceLabel: "£40/session",
+		blurb: "I come to your gym in Northampton and train you there.",
+		features: ["I show you every exercise", "I fix your form while you train", "We go at your pace"],
 		ctaHref: "/in-person-coaching",
 	},
 	{
-		name: "Train anywhere",
-		priceLabel: "From £7.99",
-		blurb: "A proven plan you follow on your own.",
-		features: ["Lift at your own pace", "Works at home or in a gym", "Yours to keep for good"],
+		name: "Ebooks",
+		priceLabel: "From £9.99",
+		blurb: "Want to do it yourself? Start here.",
+		features: ["Training plans you can follow today", "50 halal recipes", "A free 4-week plan"],
 		ctaHref: "/ebooks",
 	},
 ];
