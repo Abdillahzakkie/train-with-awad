@@ -117,13 +117,14 @@ async function exists(key: string): Promise<boolean> {
 	return (await fileIdFor(key)) !== null;
 }
 
-// No copy-with-rename in ImageKit, so re-upload the bytes under the new key; the
-// caller deletes the source afterwards.
-async function copy(srcKey: string, destKey: string): Promise<void> {
-	const res = await fetch(publicUrl(srcKey));
-	if (!res.ok) throw new Error(`Source not found: ${srcKey}`);
-	const bytes = new Uint8Array(await res.arrayBuffer());
-	await upload(destKey, bytes, res.headers.get("content-type") || "application/octet-stream");
+// ImageKit renames in place, every version included, so no second copy exists at
+// any point. The purge clears the old name from its CDN as well.
+async function rename(srcKey: string, destKey: string): Promise<void> {
+	await ik().files.rename({
+		filePath: `/${srcKey}`,
+		newFileName: destKey.slice(destKey.lastIndexOf("/") + 1),
+		purgeCache: true,
+	});
 }
 
 async function getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
@@ -143,6 +144,6 @@ export const imagekitProvider: IStorageProvider = {
 	list,
 	remove,
 	exists,
-	copy,
+	rename,
 	getStream,
 };

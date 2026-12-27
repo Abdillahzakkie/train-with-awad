@@ -62,8 +62,12 @@ export const MediaGridStyled = styled.ul`
 	}
 	.actions {
 		display: flex;
-		justify-content: space-between;
-		gap: 8px;
+		gap: 6px;
 		margin-top: 12px;
+	}
+	/* The link button takes the room; rename and delete keep their size. */
+	.actions > :first-child {
+		flex: 1 1 auto;
+		padding: 0 8px;
 	}
 `;

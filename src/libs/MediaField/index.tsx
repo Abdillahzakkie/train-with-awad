@@ -58,7 +58,7 @@ export default function MediaField({ id, label, value, onChange }: IProps) {
 					{percent === null ? "Upload" : `Uploading… ${percent}%`}
 				</AdminButton>
 				<AdminButton aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-					{open ? "Close" : "Choose one you've uploaded"}
+					{open ? "Close" : "Choose from media"}
 				</AdminButton>
 				{value && <AdminButton onClick={() => onChange("")}>Remove</AdminButton>}
 			</ActionsStyled>

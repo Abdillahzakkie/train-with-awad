@@ -20,5 +20,5 @@ export const signUpload = (key: string, contentType: string) => provider.signUpl
 export const listObjects = (prefix?: string) => provider.list(prefix);
 export const deleteObject = (key: string) => provider.remove(key);
 export const objectExists = (key: string) => provider.exists(key);
-export const copyObject = (srcKey: string, destKey: string) => provider.copy(srcKey, destKey);
+export const renameObject = (srcKey: string, destKey: string) => provider.rename(srcKey, destKey);
 export const getObjectStream = (key: string) => provider.getStream(key);
