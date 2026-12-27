@@ -15,6 +15,7 @@ export interface IStorageProvider {
 	list(prefix?: string): Promise<IStorageObject[]>;
 	remove(key: string): Promise<void>;
 	exists(key: string): Promise<boolean>;
-	copy(srcKey: string, destKey: string): Promise<void>;
+	// Moves the file to a new name in the same folder; nothing stays under the old one.
+	rename(srcKey: string, destKey: string): Promise<void>;
 	getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null>;
 }

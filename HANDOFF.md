@@ -58,6 +58,9 @@ With a placeholder key, email sends are logged instead of sent.
   header, and swaps the online coaching prices by package name. Admin: Pricing
   zones, under the coaching plans permission. The FAQ and terms still quote the
   main prices.
+- Renaming a media file changes its link. `server/services/media` moves the file
+  and updates the pages, ebook covers and logo that use it. Anything new that
+  stores a media link must be added there.
 - Admin lists (ebooks, testimonials, FAQ, plans, zones) are one screen,
   `libs/AdminCollection`; each page supplies its fields and checks. Pages and
   Settings save through one bar, `AdminSaveBar`. `libs/adminContext` holds who is

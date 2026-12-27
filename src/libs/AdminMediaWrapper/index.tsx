@@ -1,13 +1,24 @@
 "use client";
 
+import { isAxiosError } from "axios";
+import { useRouter } from "next/navigation";
 import { type DragEvent, useRef, useState } from "react";
-import { FiTrash2 } from "react-icons/fi";
-import useSWR from "swr";
+import { FiEdit2, FiTrash2 } from "react-icons/fi";
+import useSWR, { useSWRConfig } from "swr";
 import Media from "@/components/Media";
 import { api, fetcher } from "@/constants";
 import { UPLOAD_ACCEPT } from "@/constants/media";
 import { useAdmin } from "@/libs/adminContext";
-import { AdminButton, AdminEmpty, AdminModal, AdminNotice, AdminTabs, PageHeader } from "@/libs/adminUi";
+import {
+	AdminButton,
+	AdminEmpty,
+	AdminField,
+	AdminInput,
+	AdminModal,
+	AdminNotice,
+	AdminTabs,
+	PageHeader,
+} from "@/libs/adminUi";
 import { uploadMedia } from "@/libs/uploadMedia";
 import type { IStorageObject } from "@/types";
 import { DropStyled, MediaGridStyled } from "./styled";
@@ -17,6 +28,13 @@ type TFilter = "all" | "image" | "video";
 // The stored key is `uploads/<timestamp>-<name>`; show the original name.
 function fileName(key: string): string {
 	return key.replace(/^uploads\//, "").replace(/^\d+-/, "");
+}
+
+/** Splits "gym.jpg" into the part a person renames and the ending that must stay. */
+function splitName(key: string): { stem: string; ending: string } {
+	const name = fileName(key);
+	const dot = name.lastIndexOf(".");
+	return dot > 0 ? { stem: name.slice(0, dot), ending: name.slice(dot) } : { stem: name, ending: "" };
 }
 
 function fileSize(bytes: number): string {
@@ -30,6 +48,8 @@ export default function AdminMediaWrapper() {
 		error: loadError,
 		mutate,
 	} = useSWR<{ items: IStorageObject[] }>("/api/admin/upload", fetcher);
+	const { mutate: setCached } = useSWRConfig();
+	const router = useRouter();
 	const { canEdit, toast } = useAdmin();
 	const editable = canEdit("media");
 	const media = (data?.items ?? []).filter((item) => item.kind !== "file");
@@ -40,6 +60,9 @@ export default function AdminMediaWrapper() {
 	const [errors, setErrors] = useState<string[]>([]);
 	const [over, setOver] = useState(false);
 	const [removing, setRemoving] = useState<IStorageObject | null>(null);
+	const [renaming, setRenaming] = useState<{ item: IStorageObject; name: string } | null>(null);
+	const [renameError, setRenameError] = useState("");
+	const [busy, setBusy] = useState(false);
 
 	const shown = media.filter((item) => filter === "all" || item.kind === filter);
 	const count = (kind: TFilter) => media.filter((item) => item.kind === kind).length;
@@ -86,6 +109,45 @@ export default function AdminMediaWrapper() {
 		}
 	};
 
+	const saveName = async () => {
+		if (!renaming) return;
+		const { item } = renaming;
+		const name = renaming.name.trim();
+		if (name === splitName(item.key).stem) {
+			setRenaming(null);
+			return;
+		}
+		setBusy(true);
+		setRenameError("");
+		try {
+			const { data: renamed } = await api().patch<{ key: string; url: string }>("/api/admin/upload", {
+				key: item.key,
+				name,
+			});
+			// Swap it in place: storage can take a few seconds to list the new name.
+			await mutate(
+				(prev) => prev && { items: prev.items.map((it) => (it.key === item.key ? { ...it, ...renamed } : it)) },
+				{ revalidate: false },
+			);
+			// Forget loaded copies that still hold the old link, so no form saves it back.
+			await Promise.all(
+				["/api/admin/ebooks", "/api/admin/settings"].map((key) =>
+					setCached(key, undefined, { revalidate: false }),
+				),
+			);
+			router.refresh();
+			setRenaming(null);
+			toast("Renamed. Everywhere it's used on your site still works.");
+		} catch (e) {
+			setRenameError(
+				(isAxiosError(e) && e.response?.status === 400 && e.response.data?.error) ||
+					"That didn't work, and nothing was changed. Try again in a moment.",
+			);
+		} finally {
+			setBusy(false);
+		}
+	};
+
 	const onDrop = (e: DragEvent) => {
 		e.preventDefault();
 		setOver(false);
@@ -95,8 +157,8 @@ export default function AdminMediaWrapper() {
 	return (
 		<>
 			<PageHeader
-				title="Images & videos"
-				subtitle="Everything you've uploaded. To use one, open the page or ebook you want it on and choose it there."
+				title="Media"
+				subtitle="The images and videos you've uploaded. To use one, open the page or ebook you want it on and choose it there."
 			/>
 
 			{editable && (
@@ -176,6 +238,19 @@ export default function AdminMediaWrapper() {
 									{editable && (
 										<AdminButton
 											size="icon"
+											aria-label={`Rename ${name}`}
+											title="Rename"
+											onClick={() => {
+												setRenameError("");
+												setRenaming({ item, name: splitName(item.key).stem });
+											}}
+										>
+											<FiEdit2 aria-hidden="true" />
+										</AdminButton>
+									)}
+									{editable && (
+										<AdminButton
+											size="icon"
 											aria-label={`Delete ${name}`}
 											title="Delete"
 											onClick={() => setRemoving(item)}
@@ -189,6 +264,33 @@ export default function AdminMediaWrapper() {
 					})}
 				</MediaGridStyled>
 			)}
+
+			<AdminModal
+				open={renaming !== null}
+				small
+				title="Rename this file"
+				confirmLabel="Rename"
+				onConfirm={saveName}
+				onCancel={() => setRenaming(null)}
+				busy={busy}
+				dirty={renaming !== null && renaming.name !== splitName(renaming.item.key).stem}
+				error={renameError}
+			>
+				{renaming && (
+					<AdminField
+						label="Name"
+						htmlFor="media-name"
+						hint={`English letters and numbers. Spaces become underscores, and it stays a ${splitName(renaming.item.key).ending || "file"} file. Links you've shared outside your site will stop working.`}
+					>
+						<AdminInput
+							id="media-name"
+							value={renaming.name}
+							maxLength={100}
+							onChange={(e) => setRenaming({ ...renaming, name: e.target.value })}
+						/>
+					</AdminField>
+				)}
+			</AdminModal>
 
 			<AdminModal
 				open={removing !== null}

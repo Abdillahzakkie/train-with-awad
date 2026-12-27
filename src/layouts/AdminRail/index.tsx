@@ -44,7 +44,7 @@ export const ADMIN_SECTIONS: IAdminNavItem[] = [
 	{ href: "/admin/ebooks", label: "Ebooks", icon: <FiBook />, resource: "ebooks" },
 	{ href: "/admin/testimonials", label: "Testimonials", icon: <FiStar />, resource: "testimonials" },
 	{ href: "/admin/faq", label: "FAQ", icon: <FiHelpCircle />, resource: "faq" },
-	{ href: "/admin/media", label: "Images & videos", icon: <FiImage />, resource: "media" },
+	{ href: "/admin/media", label: "Media", icon: <FiImage />, resource: "media" },
 	{ href: "/admin/plans", label: "Coaching plans", icon: <FiClipboard />, resource: "plans", group: "Coaching" },
 	{ href: "/admin/zones", label: "Pricing zones", icon: <FiGlobe />, resource: "plans" },
 	{ href: "/admin/settings", label: "Settings", icon: <FiSettings />, resource: "settings", group: "Admin" },

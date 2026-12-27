@@ -1,7 +1,7 @@
 import { isUploadType } from "@/constants/media";
+import { uploadKey } from "@/server/services/media";
 import { ensureStorageReady, signUpload } from "@/server/storage";
 import { errorResponse, guard } from "../../_guard";
-import { uploadKey } from "../_key";
 
 // Issues a short-lived ticket for the browser to send one file straight to
 // storage. A video is larger than a serverless request body may be, so it cannot
