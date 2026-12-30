@@ -1,6 +1,6 @@
 "use client";
 
-import { startAuthentication } from "@simplewebauthn/browser";
+import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import BrandLogo from "@/components/BrandLogo";
@@ -26,7 +26,7 @@ export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 		try {
 			const optionsRes = await fetch("/api/auth/passkey/authenticate/options", { method: "POST" });
 			if (!optionsRes.ok) throw new Error("options");
-			const { options } = await optionsRes.json();
+			const options = await optionsRes.json();
 			const response = await startAuthentication({ optionsJSON: options });
 			const verifyRes = await fetch("/api/auth/passkey/authenticate/verify", {
 				method: "POST",
@@ -41,7 +41,11 @@ export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 		} catch (e) {
 			// A person who dismisses the prompt throws NotAllowedError — not worth an error.
 			if ((e as Error).name !== "NotAllowedError") {
-				setError("Passkeys are not available on this device. Use your email and password instead.");
+				setError(
+					browserSupportsWebAuthn()
+						? "Passkey sign-in didn't work. Try again, or use your email and password."
+						: "Passkeys are not available on this device. Use your email and password instead.",
+				);
 			}
 		} finally {
 			setBusy(false);

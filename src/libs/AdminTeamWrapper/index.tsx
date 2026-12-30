@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FiTrash2 } from "react-icons/fi";
+import { FiKey, FiTrash2 } from "react-icons/fi";
 import useSWR from "swr";
 import { api, fetcher } from "@/constants";
 import { useAdmin } from "@/libs/adminContext";
@@ -45,6 +45,32 @@ interface IMember {
 	createdAt: string;
 }
 
+// No email is sent, so the owner passes the password on.
+function TemporaryPassword({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
+	const { toast } = useAdmin();
+	const copy = () =>
+		navigator.clipboard.writeText(value).then(
+			() => toast("Password copied."),
+			() => toast("Couldn't copy it. Select the password and copy it yourself.", "danger"),
+		);
+	return (
+		<AdminField
+			label="Temporary password"
+			htmlFor={id}
+			required
+			hint="No email is sent, so copy it now and pass it on yourself. It isn't shown again. They can change it under Settings."
+		>
+			<AdminInput id={id} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
+			<div>
+				<AdminButton onClick={() => onChange(randomPassword())}>Make one for me</AdminButton>{" "}
+				<AdminButton onClick={copy} disabled={!value}>
+					Copy
+				</AdminButton>
+			</div>
+		</AdminField>
+	);
+}
+
 interface IInvite {
 	name: string;
 	email: string;
@@ -65,6 +91,8 @@ export default function AdminTeamWrapper() {
 	const { email: myEmail, canEdit, toast } = useAdmin();
 	const editable = canEdit("team");
 	const [removing, setRemoving] = useState<IMember | null>(null);
+	const [resetting, setResetting] = useState<{ member: IMember; password: string } | null>(null);
+	const [resetError, setResetError] = useState("");
 	const [invite, setInvite] = useState<IInvite | null>(null);
 	const [inviteError, setInviteError] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -104,6 +132,23 @@ export default function AdminTeamWrapper() {
 		}
 	};
 
+	const reset = async () => {
+		if (!resetting) return;
+		const { member, password } = resetting;
+		setBusy(true);
+		setResetError("");
+		try {
+			await api().post(`/api/admin/team/${member.id}`, { password });
+			setResetting(null);
+			toast(`${member.name} can sign in with the temporary password now.`);
+			await mutate();
+		} catch (err) {
+			setResetError(errMessage(err));
+		} finally {
+			setBusy(false);
+		}
+	};
+
 	return (
 		<>
 			<PageHeader
@@ -132,12 +177,14 @@ export default function AdminTeamWrapper() {
 				<RowsStyled>
 					{members.map((member) => {
 						const active = member.status === "active";
+						// The server refuses changes to your own access too.
+						const mine = member.email === myEmail;
 						return (
 							<li key={member.id}>
 								<div className="main">
 									<span className="title">
 										{member.name}
-										{member.email === myEmail && " (you)"}
+										{mine && " (you)"}
 									</span>
 									<span className="meta">
 										{member.email}
@@ -153,7 +200,7 @@ export default function AdminTeamWrapper() {
 											checked={active}
 											label={active ? "Can sign in" : "Blocked"}
 											ariaLabel={`Let ${member.name} sign in`}
-											disabled={!editable || busy}
+											disabled={!editable || busy || mine}
 											onChange={(next) =>
 												run(
 													() =>
@@ -171,7 +218,7 @@ export default function AdminTeamWrapper() {
 										<AdminSelect
 											ariaLabel={`Role for ${member.name}`}
 											value={member.role ?? ""}
-											disabled={!editable || busy}
+											disabled={!editable || busy || mine}
 											options={ROLES}
 											placeholder="Choose a role"
 											onChange={(role) =>
@@ -182,7 +229,20 @@ export default function AdminTeamWrapper() {
 											}
 										/>
 									</div>
-									{editable && (
+									{editable && !mine && (
+										<AdminButton
+											size="icon"
+											aria-label={`Reset ${member.name}'s password`}
+											title="Reset password"
+											onClick={() => {
+												setResetError("");
+												setResetting({ member, password: randomPassword() });
+											}}
+										>
+											<FiKey aria-hidden="true" />
+										</AdminButton>
+									)}
+									{editable && !mine && (
 										<AdminButton
 											size="icon"
 											aria-label={`Remove ${member.name}`}
@@ -237,24 +297,35 @@ export default function AdminTeamWrapper() {
 								onChange={(role) => setInvite({ ...invite, role: role as TRole })}
 							/>
 						</AdminField>
-						<AdminField
-							label="Temporary password"
-							htmlFor="tm-pass"
-							required
-							hint="No email is sent, so pass this on to them yourself. Copy it before you add them: it isn't shown again."
-						>
-							<AdminInput
-								id="tm-pass"
-								autoComplete="off"
-								value={invite.password}
-								onChange={(e) => setInvite({ ...invite, password: e.target.value })}
-							/>
-							<div>
-								<AdminButton onClick={() => setInvite({ ...invite, password: randomPassword() })}>
-									Make one for me
-								</AdminButton>
-							</div>
-						</AdminField>
+						<TemporaryPassword
+							id="tm-pass"
+							value={invite.password}
+							onChange={(password) => setInvite({ ...invite, password })}
+						/>
+					</div>
+				)}
+			</AdminModal>
+
+			<AdminModal
+				open={resetting !== null}
+				title={`Reset ${resetting?.member.name}'s account?`}
+				confirmLabel="Reset"
+				onConfirm={reset}
+				onCancel={() => setResetting(null)}
+				busy={busy}
+				error={resetError}
+			>
+				{resetting && (
+					<div className="fields">
+						<p>
+							Use this when they're locked out. Their old password stops working, their passkeys are
+							removed, and they're signed out everywhere. If they were blocked, they can sign in again.
+						</p>
+						<TemporaryPassword
+							id="tm-reset"
+							value={resetting.password}
+							onChange={(password) => setResetting({ ...resetting, password })}
+						/>
 					</div>
 				)}
 			</AdminModal>

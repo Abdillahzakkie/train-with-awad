@@ -1,15 +1,20 @@
+import { passwordProblem } from "@/constants/password";
+import { hashPassword } from "@/server/auth";
 import { connectToDatabase } from "@/server/db/connect";
 import { publicUser } from "@/server/iam";
 import { AdminUser } from "@/server/models/AdminUser";
 import { Group } from "@/server/models/Group";
+import { Passkey } from "@/server/models/Passkey";
 import { errorResponse, guard } from "../../_guard";
-import { assertNotLastOwner, isRole, loadSystemGroups, roleOf, setUserRole } from "../_team";
+import { assertNotLastOwner, assertNotSelf, isRole, loadSystemGroups, roleOf, setUserRole } from "../_team";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, ctx: Params) {
 	try {
-		await guard("team", "full");
+		const { session } = await guard("team", "full");
+		const { id } = await ctx.params;
+		assertNotSelf(id, session.sub);
 		const body = await req.json().catch(() => null);
 		const role = body?.role;
 		const status = body?.status;
@@ -25,7 +30,6 @@ export async function PATCH(req: Request, ctx: Params) {
 		}
 
 		await connectToDatabase();
-		const { id } = await ctx.params;
 		const target = await AdminUser.findById(id).select("_id").lean();
 		if (!target) return Response.json({ error: "Not found." }, { status: 404 });
 
@@ -45,11 +49,37 @@ export async function PATCH(req: Request, ctx: Params) {
 	}
 }
 
+// Lets a locked-out person back in with a temporary password. Their passkeys and
+// sessions end too, in case someone else has the device.
+export async function POST(req: Request, ctx: Params) {
+	try {
+		const { session } = await guard("team", "full");
+		const { id } = await ctx.params;
+		assertNotSelf(id, session.sub);
+		const body = await req.json().catch(() => null);
+		const password = typeof body?.password === "string" ? body.password : "";
+		const problem = passwordProblem(password);
+		if (problem) return Response.json({ error: problem }, { status: 400 });
+
+		await connectToDatabase();
+		const user = await AdminUser.findByIdAndUpdate(id, {
+			$set: { passwordHash: await hashPassword(password), status: "active" },
+			$inc: { sessionVersion: 1 },
+		}).lean();
+		if (!user) return Response.json({ error: "Not found." }, { status: 404 });
+		await Passkey.deleteMany({ userId: id });
+		return Response.json({ ok: true });
+	} catch (e) {
+		return errorResponse(e);
+	}
+}
+
 export async function DELETE(_req: Request, ctx: Params) {
 	try {
-		await guard("team", "full");
-		await connectToDatabase();
+		const { session } = await guard("team", "full");
 		const { id } = await ctx.params;
+		assertNotSelf(id, session.sub);
+		await connectToDatabase();
 		const target = await AdminUser.findById(id).select("_id").lean();
 		if (!target) return Response.json({ error: "Not found." }, { status: 404 });
 

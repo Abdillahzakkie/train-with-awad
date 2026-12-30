@@ -12,6 +12,6 @@ export async function POST(req: Request) {
 	if (!email || !password) return WRONG;
 	const user = await AdminUser.findOne({ email: email.toLowerCase(), status: "active" });
 	if (!user || !(await verifyPassword(password, user.passwordHash))) return WRONG;
-	await startSession({ sub: String(user._id), email: user.email });
+	await startSession(user);
 	return NextResponse.json({ ok: true });
 }

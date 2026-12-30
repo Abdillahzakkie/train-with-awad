@@ -1,3 +1,4 @@
+import { passwordProblem } from "@/constants/password";
 import { hashPassword } from "@/server/auth";
 import { connectToDatabase } from "@/server/db/connect";
 import { publicUser } from "@/server/iam";
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
 		if (!email || !password) {
 			return Response.json({ error: "An email and a temporary password are required." }, { status: 400 });
 		}
+		const problem = passwordProblem(password);
+		if (problem) return Response.json({ error: problem }, { status: 400 });
 		if (!isRole(role)) {
 			return Response.json({ error: "Role must be Owner, Editor, or Viewer." }, { status: 400 });
 		}

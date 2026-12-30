@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
 	passkey.counter = verification.authenticationInfo.newCounter;
 	await passkey.save();
-	await startSession({ sub: String(user._id), email: user.email });
+	await startSession(user);
 	await clearChallenge();
 	return NextResponse.json({ ok: true });
 }
