@@ -10,7 +10,7 @@ export const OLD_MEDIA_FOLDER = "uploads";
 /** A stored file's own name: its key is `<folder>/<timestamp>-<name>`. */
 export const mediaName = (key: string) => key.replace(/^[^/]+\/(\d+-)?/, "");
 
-const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg|ico)$/i;
 const VIDEO_EXT = /\.(mp4|mov|webm|m4v|ogv)$/i;
 
 export function mediaKind(keyOrUrl: string): TMediaKind {

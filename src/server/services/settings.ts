@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { z } from "zod";
 import { config } from "@/server/config";
 import { connectToDatabase } from "@/server/db/connect";
@@ -14,6 +15,8 @@ export interface SiteSettings {
 	coachNotifyEmail: string;
 	emailFrom: string;
 	logoUrl: string;
+	// The browser tab icon; empty shows none.
+	faviconUrl: string;
 }
 
 export const settingsInput = z.object({
@@ -21,6 +24,7 @@ export const settingsInput = z.object({
 	emailFrom: z.string().trim().min(1, "Enter the from name and address."),
 	// Empty means "use the built-in default"; getSettings resolves it.
 	logoUrl: z.string().trim().max(500).default(""),
+	faviconUrl: z.string().trim().max(500).default(""),
 });
 
 export async function getSettings(): Promise<SiteSettings> {
@@ -31,5 +35,12 @@ export async function getSettings(): Promise<SiteSettings> {
 		coachNotifyEmail: data.coachNotifyEmail?.trim() || config.COACH_NOTIFY_EMAIL,
 		emailFrom: data.emailFrom?.trim() || config.EMAIL_FROM,
 		logoUrl: data.logoUrl?.trim() || DEFAULT_LOGO_URL,
+		faviconUrl: data.faviconUrl?.trim() || "",
 	};
+}
+
+/** The browser tab icon, and the one a phone uses on its home screen. */
+export async function iconMetadata(): Promise<Metadata> {
+	const { faviconUrl } = await getSettings();
+	return faviconUrl ? { icons: { icon: faviconUrl, apple: faviconUrl } } : {};
 }

@@ -5,6 +5,7 @@ it.each([
 	["/photos/client-1.jpg", "image"],
 	["https://ik.imagekit.io/awad/uploads/1-intro.MP4?updatedAt=12", "video"],
 	["uploads/1-intro.webm", "video"],
+	["trainwithawad/1-favicon.ico", "image"],
 	["https://example.com/clip.mp4#t=5", "video"],
 	["https://example.com/page?file=clip.mp4", "file"],
 	["", "file"],

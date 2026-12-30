@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CONTACT_EMAIL } from "@/content/defaults";
 import { Footer, Header, type IFooterColumn, type INavItem, SiteShell } from "@/layouts";
-import { getSettings } from "@/server/services/settings";
+import { getSettings, iconMetadata } from "@/server/services/settings";
 
 // The nav set, CTA, and footer columns live here, in the route-group layout, so
 // the kit layouts stay content-free. Legal sits in the footer, not the top nav.
@@ -51,6 +51,8 @@ const FOOTER_COLUMNS: IFooterColumn[] = [
 		],
 	},
 ];
+
+export const generateMetadata = iconMetadata;
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
 	const { logoUrl } = await getSettings();
