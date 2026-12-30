@@ -13,7 +13,7 @@ export async function POST(req: Request) {
 	} catch (r) {
 		return r as Response;
 	}
-	const { response, deviceName } = await req.json();
+	const { response, deviceName } = (await req.json().catch(() => null)) ?? {};
 	const expectedChallenge = await getChallenge();
 	if (!expectedChallenge) {
 		return NextResponse.json({ error: "No challenge in progress." }, { status: 400 });
@@ -28,7 +28,8 @@ export async function POST(req: Request) {
 			expectedRPID: rpID,
 		});
 	} catch (e) {
-		return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+		console.error("passkey registration refused", e);
+		return NextResponse.json({ error: "Could not verify passkey." }, { status: 400 });
 	}
 	if (!verification.verified || !verification.registrationInfo) {
 		return NextResponse.json({ error: "Could not verify passkey." }, { status: 400 });
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
 		publicKey: isoBase64URL.fromBuffer(credential.publicKey),
 		counter: credential.counter,
 		transports: credential.transports ?? response?.response?.transports ?? [],
-		deviceName: deviceName || "Passkey",
+		deviceName: typeof deviceName === "string" ? deviceName.slice(0, 60) : "Passkey",
 	});
 	await clearChallenge();
 	return NextResponse.json({ ok: true });

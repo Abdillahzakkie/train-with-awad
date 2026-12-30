@@ -12,12 +12,10 @@ import { requireAdmin } from "./auth";
 import { connectToDatabase } from "./db/connect";
 import { AdminUser } from "./models/AdminUser";
 import { Group } from "./models/Group";
-import { Policy } from "./models/Policy";
+// Registers the model that groups populate.
+import "./models/Policy";
 
 export type { TAccess, TPermissions, TPolicyDocument, TResource } from "@/constants/iam";
-// Re-export the pure vocabulary so the server has one IAM entry point. Client
-// UI imports these from "@/constants/iam" to avoid pulling in server-only code.
-export { ACCESS, can, emptyPermissions, isValidDocument, mergeDocuments, RESOURCES } from "@/constants/iam";
 
 // "team" is the owner resource: team:full is what an owner holds.
 const OWNER_RESOURCE: TResource = "team";
@@ -32,16 +30,6 @@ function docsFromGroups(groups: PopulatedGroup[]): TPolicyDocument[] {
 		}
 	}
 	return docs;
-}
-
-/** Effective permissions from a set of groups, taking the most permissive grant. */
-export async function permissionsForGroupIds(groupIds: string[]): Promise<TPermissions> {
-	if (groupIds.length === 0) return emptyPermissions();
-	await connectToDatabase();
-	const groups = (await Group.find({ _id: { $in: groupIds } })
-		.populate("policies")
-		.lean()) as PopulatedGroup[];
-	return mergeDocuments(docsFromGroups(groups));
 }
 
 /**
@@ -73,50 +61,6 @@ export async function activeOwnerIds(): Promise<string[]> {
 	for (const admin of admins) {
 		const perms = await getEffectivePermissions(String(admin._id));
 		if (perms[OWNER_RESOURCE] === "full") owners.push(String(admin._id));
-	}
-	return owners;
-}
-
-/**
- * Active owners (team:full) if group `groupId` were changed to `override`'s
- * policies + members, or removed entirely (`override: null`). Lets the groups
- * API refuse any edit or delete that would leave the studio with no owner.
- */
-export async function activeOwnersAfterGroupChange(
-	groupId: string,
-	override: { policyIds: string[]; memberIds: string[] } | null,
-): Promise<string[]> {
-	await connectToDatabase();
-	const admins = await AdminUser.find({ status: { $ne: "disabled" } })
-		.select("_id")
-		.lean();
-	const groups = (await Group.find().populate("policies").lean()) as unknown as Array<
-		PopulatedGroup & { _id: unknown; members?: unknown[] }
-	>;
-
-	// Rebuild each group as (members, docs), swapping the target group for its
-	// simulated state (dropped when override is null).
-	const sim: Array<{ members: string[]; docs: TPolicyDocument[] }> = [];
-	for (const group of groups) {
-		if (String(group._id) === groupId) continue;
-		sim.push({ members: (group.members ?? []).map(String), docs: docsFromGroups([group]) });
-	}
-	if (override) {
-		const policies = (await Policy.find({ _id: { $in: override.policyIds } })
-			.select("document")
-			.lean()) as Array<{ document?: TPolicyDocument }>;
-		sim.push({
-			members: override.memberIds.map(String),
-			docs: policies.map((p) => p.document).filter((d): d is TPolicyDocument => Boolean(d)),
-		});
-	}
-
-	const owners: string[] = [];
-	for (const admin of admins) {
-		const uid = String(admin._id);
-		const docs: TPolicyDocument[] = [];
-		for (const s of sim) if (s.members.includes(uid)) docs.push(...s.docs);
-		if (mergeDocuments(docs)[OWNER_RESOURCE] === "full") owners.push(uid);
 	}
 	return owners;
 }

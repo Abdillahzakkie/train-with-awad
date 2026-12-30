@@ -3,9 +3,7 @@ import {
 	CopyObjectCommand,
 	CreateBucketCommand,
 	DeleteObjectCommand,
-	GetObjectCommand,
 	HeadBucketCommand,
-	HeadObjectCommand,
 	ListObjectsV2Command,
 	PutBucketPolicyCommand,
 	PutObjectCommand,
@@ -95,28 +93,6 @@ async function remove(key: string): Promise<void> {
 	await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
 }
 
-async function getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
-	try {
-		const out = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
-		if (!out.Body) return null;
-		return {
-			body: out.Body.transformToWebStream(),
-			contentType: out.ContentType || "application/octet-stream",
-		};
-	} catch {
-		return null;
-	}
-}
-
-async function exists(key: string): Promise<boolean> {
-	try {
-		await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 async function copy(srcKey: string, destKey: string): Promise<void> {
 	const source = `${BUCKET}/${encodeURIComponent(srcKey)}`;
 	await s3.send(new CopyObjectCommand({ Bucket: BUCKET, CopySource: source, Key: destKey }));
@@ -129,7 +105,5 @@ export const s3Provider: IStorageProvider = {
 	signUpload,
 	list,
 	remove,
-	exists,
 	copy,
-	getStream,
 };

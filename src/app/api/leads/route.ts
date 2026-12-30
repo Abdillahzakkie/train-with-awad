@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ServiceError } from "@/server/errors";
+import { rateLimit } from "@/server/rateLimit";
 import { getRegion } from "@/server/region";
 import { createLead } from "@/server/services/leads";
 import { applicationSchema } from "@/server/validators/lead";
@@ -8,6 +9,13 @@ import { applicationSchema } from "@/server/validators/lead";
 // notify the coach. A failed notification does not fail the request — the
 // application is already saved (ARCHITECTURE.md §9).
 export async function POST(request: Request) {
+	try {
+		await rateLimit(request, "leads", 10, 60);
+	} catch (refused) {
+		if (refused instanceof Response) return refused;
+		// Losing a count must not lose what someone wrote.
+		console.error("rate limit failed", refused instanceof Error ? refused.name : "unknown error");
+	}
 	let body: unknown;
 	try {
 		body = await request.json();

@@ -19,6 +19,4 @@ export const uploadObject = (key: string, body: Uint8Array, contentType: string)
 export const signUpload = (key: string, contentType: string) => provider.signUpload(key, contentType);
 export const listObjects = (folder: string) => provider.list(folder);
 export const deleteObject = (key: string) => provider.remove(key);
-export const objectExists = (key: string) => provider.exists(key);
 export const copyObject = (srcKey: string, destKey: string) => provider.copy(srcKey, destKey);
-export const getObjectStream = (key: string) => provider.getStream(key);

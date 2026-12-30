@@ -2,6 +2,7 @@ import { passwordProblem } from "@/constants/password";
 import { hashPassword, requireAdmin, startSession, verifyPassword } from "@/server/auth";
 import { connectToDatabase } from "@/server/db/connect";
 import { AdminUser } from "@/server/models/AdminUser";
+import { rateLimit } from "@/server/rateLimit";
 import { errorResponse } from "../_guard";
 
 // Changes the signed-in person's own password, whatever their role. Every other
@@ -9,6 +10,7 @@ import { errorResponse } from "../_guard";
 export async function POST(req: Request) {
 	try {
 		const session = await requireAdmin();
+		await rateLimit(req, "password", 20, 15);
 		const body = await req.json().catch(() => null);
 		const current = typeof body?.current === "string" ? body.current : "";
 		const next = typeof body?.next === "string" ? body.next : "";
