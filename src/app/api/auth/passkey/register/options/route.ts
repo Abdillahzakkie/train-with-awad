@@ -28,7 +28,8 @@ export async function POST() {
 			id: p.credentialId,
 			transports: p.transports as AuthenticatorTransport[],
 		})),
-		authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
+		// Sign-in asks for no email, so the device must be able to list the passkey.
+		authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
 	});
 	await setChallenge(options.challenge);
 	return NextResponse.json(options);

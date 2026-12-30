@@ -30,6 +30,9 @@ export default defineConfig({
 			RESEND_API_KEY: "re_placeholder_local_only",
 			EMAIL_FROM: "TrainwithAwad <onboarding@resend.dev>",
 			COACH_NOTIFY_EMAIL: "coach@example.com",
+			JWT_SECRET: "e2e_placeholder_local_only_0123456789",
+			WEBAUTHN_RP_ID: "localhost",
+			WEBAUTHN_ORIGIN: BASE_URL,
 		},
 	},
 });
