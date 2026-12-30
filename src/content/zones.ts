@@ -15,7 +15,7 @@ export interface IPriceZone {
 	// with no price here keeps the page's own price and small text.
 	prices: IZonePrice[];
 	payNote: string;
-	// The online coaching card on the home page; blank keeps the card's own words.
+	// The online coaching card on the home page; blank works them out, see zoneCard.
 	cardPrice: string;
 	cardText: string;
 }
@@ -38,6 +38,34 @@ export function zonePackages(packages: IPackage[], zone?: IPriceZone): IPackage[
 		const own = zone?.prices.find((entry) => entry.name === item.name);
 		return own?.price ? { ...item, price: own.price, note: own.note } : item;
 	});
+}
+
+// "₦250,000" and "€349.50" as whole numbers, to find the lowest.
+const amount = (price: string) => Number(price.replace(/[.,]\d{2}$/, "").replace(/\D/g, ""));
+
+/**
+ * The home page card for a zone. What the owner left blank is worked out: the
+ * zone's lowest price, and the main text without the sentences quoting pounds.
+ */
+export function zoneCard(
+	card: { price: string; text: string },
+	packages: IPackage[],
+	zone?: IPriceZone,
+): { price: string; text: string } {
+	if (!zone) return card;
+	const names = packages.map((item) => item.name);
+	const [lowest] = zone.prices
+		.filter((entry) => entry.price && names.includes(entry.name))
+		.map((entry) => entry.price)
+		.sort((a, b) => amount(a) - amount(b));
+	const price = zone.cardPrice.trim() || (lowest ? `From ${lowest}` : card.price);
+	const text =
+		zone.cardText.trim() ||
+		card.text
+			.split(/(?<=[.!?])\s+/)
+			.filter((sentence) => !sentence.includes("£"))
+			.join(" ");
+	return { price, text };
 }
 
 /** Whether every package on sale has a price in this zone. */

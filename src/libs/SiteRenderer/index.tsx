@@ -22,7 +22,7 @@ import {
 	Steps,
 } from "@/components";
 import { ebookPrice } from "@/content";
-import { DEFAULT_REGION, zonePackages } from "@/content/zones";
+import { DEFAULT_REGION, zoneCard, zonePackages } from "@/content/zones";
 import ApplyWrapper from "@/libs/ApplyWrapper";
 import CheckinWrapper from "@/libs/CheckinWrapper";
 import type { PublicEbook, PublicFaq, PublicPlan, PublicTestimonial } from "@/server/data";
@@ -94,8 +94,17 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 	const zone = region?.zone;
 	const hasZones = region !== undefined && region.zones.length > 0;
 	const regionName = hasZones ? (zone?.name ?? DEFAULT_REGION) : undefined;
-	// Carry the region into the application so it shows the same prices.
-	const regionQuery = regionName ? `&region=${encodeURIComponent(regionName)}` : "";
+	// Carry the region to the next page so it shows the same prices.
+	const regionQuery = regionName ? `region=${encodeURIComponent(regionName)}` : "";
+	const regions = (anchor: string) =>
+		hasZones && (
+			<Regions
+				defaultName={region.mainName}
+				names={region.zones.map((item) => item.name)}
+				current={zone?.name}
+				anchor={anchor}
+			/>
+		);
 
 	switch (section.type) {
 		case "hero": {
@@ -120,23 +129,34 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 
 		case "plans":
 			return (
-				<Section eyebrow={str(f, "eyebrow")} title={str(f, "title")} sub={str(f, "sub")}>
+				<Section id="plans" eyebrow={str(f, "eyebrow")} title={str(f, "title")} sub={str(f, "sub")}>
+					{regions("plans")}
 					<Plans>
-						{collections.plans.map((plan) => (
-							<Plan
-								key={plan.id}
-								name={plan.name}
-								price={(plan.ctaHref === "/online-coaching" && zone?.cardPrice) || plan.priceLabel}
-								desc={(plan.ctaHref === "/online-coaching" && zone?.cardText) || plan.blurb}
-								features={plan.features}
-								featured={plan.featured}
-								tag={plan.featured ? "Most popular" : undefined}
-							>
-								<Button as="a" href={plan.ctaHref} variant="outline" block>
-									{planCta(plan.name, plan.ctaHref)}
-								</Button>
-							</Plan>
-						))}
+						{collections.plans.map((plan) => {
+							const main = { price: plan.priceLabel, text: plan.blurb };
+							const zoned = region !== undefined && plan.ctaHref === "/online-coaching";
+							const card = zoned ? zoneCard(main, region.packages, zone) : main;
+							return (
+								<Plan
+									key={plan.id}
+									name={plan.name}
+									price={card.price}
+									desc={card.text}
+									features={plan.features}
+									featured={plan.featured}
+									tag={plan.featured ? "Most popular" : undefined}
+								>
+									<Button
+										as="a"
+										href={zoned && regionQuery ? `${plan.ctaHref}?${regionQuery}` : plan.ctaHref}
+										variant="outline"
+										block
+									>
+										{planCta(plan.name, plan.ctaHref)}
+									</Button>
+								</Plan>
+							);
+						})}
 					</Plans>
 				</Section>
 			);
@@ -145,13 +165,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 			const note = zone ? zone.payNote : str(f, "note");
 			return (
 				<Section id="packages" title={str(f, "title")}>
-					{hasZones && (
-						<Regions
-							defaultName={str(f, "homeRegion") || "Main prices"}
-							names={region.zones.map((item) => item.name)}
-							current={zone?.name}
-						/>
-					)}
+					{regions("packages")}
 					<Plans>
 						{zonePackages(list<IPackage>(f, "packages"), zone)
 							.filter((item) => item.name)
@@ -159,7 +173,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 								<Plan key={item.name} name={item.name} price={item.price} desc={item.note}>
 									<Button
 										as="a"
-										href={`/apply?package=${encodeURIComponent(item.name)}${regionQuery}`}
+										href={`/apply?package=${encodeURIComponent(item.name)}${regionQuery && `&${regionQuery}`}`}
 										variant="primary"
 										block
 										aria-label={`${item.ctaLabel}, ${item.name}`}

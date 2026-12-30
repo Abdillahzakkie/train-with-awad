@@ -207,7 +207,7 @@ function ZoneFields({ form, set, errors, editingId, onSale }: IFormProps<IZoneFo
 			<AdminField
 				label="Home page price"
 				htmlFor="z-card-price"
-				hint="On the online coaching card, for example From €349. Leave it empty to keep your main one."
+				hint="On the online coaching card, for example From €349. Leave it empty to show “From” and your lowest price above."
 			>
 				<AdminInput
 					id="z-card-price"
@@ -218,7 +218,7 @@ function ZoneFields({ form, set, errors, editingId, onSale }: IFormProps<IZoneFo
 			<AdminField
 				label="Home page text"
 				htmlFor="z-card-text"
-				hint="Your main text may mention a price in pounds. Leave this empty to keep it."
+				hint="Leave it empty to use your main text, without any sentence that mentions pounds."
 			>
 				<AdminTextarea
 					id="z-card-text"

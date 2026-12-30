@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { COUNTRY_CODES, EU_CODES, hasAllPrices, type IPriceZone, pickZone, zonePackages } from "@/content/zones";
+import {
+	COUNTRY_CODES,
+	EU_CODES,
+	hasAllPrices,
+	type IPriceZone,
+	pickZone,
+	zoneCard,
+	zonePackages,
+} from "@/content/zones";
 
 const zone = (name: string, patch: Partial<IPriceZone> = {}): IPriceZone => ({
 	name,
@@ -57,6 +65,32 @@ describe("package prices", () => {
 		const prices = [{ name: "3 months", price: "€349", note: "" }];
 		expect(hasAllPrices(packages, { prices })).toBe(false);
 		expect(hasAllPrices(packages.slice(0, 1), { prices })).toBe(true);
+	});
+});
+
+describe("zoneCard", () => {
+	const card = { price: "From £297", text: "I build your plan. They all work out at £99 a month. We check in." };
+	const packages = ["6 months", "3 months"].map((name) => ({ name, price: "£1", note: "", ctaLabel: "Apply" }));
+	const prices = [
+		{ name: "6 months", price: "₦550,000", note: "" },
+		{ name: "3 months", price: "₦250,000", note: "" },
+		{ name: "Retired", price: "₦1", note: "" },
+	];
+
+	it("leaves the card alone without a zone", () => {
+		expect(zoneCard(card, packages)).toEqual(card);
+	});
+
+	it("never shows pounds in a zone when the owner left the card blank", () => {
+		expect(zoneCard(card, packages, zone("Africa", { prices }))).toEqual({
+			price: "From ₦250,000",
+			text: "I build your plan. We check in.",
+		});
+	});
+
+	it("uses the owner's own card words when there are some", () => {
+		const own = { prices, cardPrice: "Just ₦240,000", cardText: "Mine." };
+		expect(zoneCard(card, packages, zone("Africa", own))).toEqual({ price: "Just ₦240,000", text: "Mine." });
 	});
 });
 
