@@ -1,5 +1,6 @@
-import { renameMedia, uploadKey } from "@/server/services/media";
-import { deleteObject, ensureStorageReady, listObjects, uploadObject } from "@/server/storage";
+import { MEDIA_FOLDER, OLD_MEDIA_FOLDER } from "@/constants/media";
+import { listMedia, moveMedia, renameMedia, uploadKey } from "@/server/services/media";
+import { deleteObject, ensureStorageReady, uploadObject } from "@/server/storage";
 import { errorResponse, guard } from "../_guard";
 
 // Receives a small file (multipart) and stores it server-side. A larger one goes
@@ -26,20 +27,25 @@ export async function POST(req: Request) {
 export async function GET() {
 	try {
 		await guard("media", "read");
-		return Response.json({ items: await listObjects() });
+		return Response.json({ items: await listMedia() });
 	} catch (e) {
 		return errorResponse(e);
 	}
 }
 
-// Renames a stored file and points everything that uses it at the new link.
+// Renames a stored file, or with no name moves it out of the old folder, and
+// points everything that uses it at the new link.
 export async function PATCH(req: Request) {
 	try {
 		await guard("media", "full");
 		const body = await req.json().catch(() => null);
 		const key = typeof body?.key === "string" ? body.key : "";
 		const name = typeof body?.name === "string" ? body.name.trim() : "";
-		if (!/^uploads\/[^/]+$/.test(key)) return Response.json({ error: "Unknown file." }, { status: 400 });
+		const [folder = "", file, ...rest] = key.split("/");
+		if (![MEDIA_FOLDER, OLD_MEDIA_FOLDER].includes(folder) || !file || rest.length) {
+			return Response.json({ error: "Unknown file." }, { status: 400 });
+		}
+		if (body.name === undefined && folder === OLD_MEDIA_FOLDER) return Response.json(await moveMedia(key));
 		if (!/[a-z0-9]/i.test(name) || name.length > 100) {
 			return Response.json({ error: "Use English letters or numbers, up to 100 characters." }, { status: 400 });
 		}

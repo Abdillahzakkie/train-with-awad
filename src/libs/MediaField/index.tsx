@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import useSWR from "swr";
 import Media from "@/components/Media";
 import { fetcher } from "@/constants";
-import { UPLOAD_ACCEPT } from "@/constants/media";
+import { mediaName, UPLOAD_ACCEPT } from "@/constants/media";
 import { AdminButton, AdminField, AdminInput, AdminNotice } from "@/libs/adminUi";
 import { uploadMedia } from "@/libs/uploadMedia";
 import type { IStorageObject } from "@/types";
@@ -86,7 +86,7 @@ export default function MediaField({ id, label, value, onChange }: IProps) {
 				) : (
 					<LibraryStyled>
 						{library.map((item) => {
-							const name = item.key.replace(/^uploads\/(\d+-)?/, "");
+							const name = mediaName(item.key);
 							return (
 								<button
 									key={item.key}

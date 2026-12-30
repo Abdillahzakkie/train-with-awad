@@ -17,7 +17,7 @@ export const ensureStorageReady = () => provider.ensureReady();
 export const uploadObject = (key: string, body: Uint8Array, contentType: string) =>
 	provider.upload(key, body, contentType);
 export const signUpload = (key: string, contentType: string) => provider.signUpload(key, contentType);
-export const listObjects = (prefix?: string) => provider.list(prefix);
+export const listObjects = (folder: string) => provider.list(folder);
 export const deleteObject = (key: string) => provider.remove(key);
 export const objectExists = (key: string) => provider.exists(key);
 export const renameObject = (srcKey: string, destKey: string) => provider.rename(srcKey, destKey);

@@ -1,13 +1,15 @@
 import "server-only";
+import { MEDIA_FOLDER, OLD_MEDIA_FOLDER } from "@/constants/media";
 import { connectToDatabase } from "@/server/db/connect";
 import { Ebook } from "@/server/models/Ebook";
 import { Settings } from "@/server/models/Settings";
 import { SiteContent } from "@/server/models/SiteContent";
-import { publicUrl, renameObject } from "@/server/storage";
+import { listObjects, publicUrl, renameObject } from "@/server/storage";
+import type { IStorageObject } from "@/types";
 
 /** The storage key for a file: its own name, made safe and unique. */
-export function uploadKey(fileName: string): string {
-	return `uploads/${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+export function uploadKey(fileName: string, folder = MEDIA_FOLDER): string {
+	return `${folder}/${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
 }
 
 // Point every saved use of a media link at another one: page copy, the logo, and
@@ -32,25 +34,40 @@ async function moveLinks(from: string, to: string): Promise<void> {
 	}
 }
 
-/**
- * Rename a stored file and update everything that uses it. The file moves, so no
- * copy is left under the old name. If the links can't be saved, the old name
- * comes back, so a page never points at a missing file.
- */
-export async function renameMedia(key: string, name: string): Promise<{ key: string; url: string }> {
-	const ending = key.match(/\.[a-z0-9]+$/i)?.[0] ?? "";
-	const stem = name.toLowerCase().endsWith(ending.toLowerCase()) ? name.slice(0, name.length - ending.length) : name;
-	const renamed = uploadKey(`${stem}${ending}`);
-	const [from, to] = [publicUrl(key), publicUrl(renamed)];
+/** Every uploaded file, newest first, the old folder's included. */
+export async function listMedia(): Promise<IStorageObject[]> {
+	const folders = await Promise.all([MEDIA_FOLDER, OLD_MEDIA_FOLDER].map((folder) => listObjects(folder)));
+	return folders.flat().sort((a, b) => b.lastModified.localeCompare(a.lastModified));
+}
 
-	await renameObject(key, renamed);
+/**
+ * Give a stored file a new key and update everything that uses it, so no copy is
+ * left under the old one. If the links can't be saved, the old key comes back,
+ * so a page never points at a missing file.
+ */
+async function rekey(key: string, next: string): Promise<{ key: string; url: string }> {
+	const [from, to] = [publicUrl(key), publicUrl(next)];
+
+	await renameObject(key, next);
 	try {
 		await moveLinks(from, to);
 	} catch (e) {
-		await renameObject(renamed, key);
+		await renameObject(next, key);
 		// Some links may have moved before the failure.
 		await moveLinks(to, from).catch((error) => console.error("media links not restored", error));
 		throw e;
 	}
-	return { key: renamed, url: to };
+	return { key: next, url: to };
+}
+
+/** Rename a file within its folder. */
+export async function renameMedia(key: string, name: string): Promise<{ key: string; url: string }> {
+	const ending = key.match(/\.[a-z0-9]+$/i)?.[0] ?? "";
+	const stem = name.toLowerCase().endsWith(ending.toLowerCase()) ? name.slice(0, name.length - ending.length) : name;
+	return rekey(key, uploadKey(`${stem}${ending}`, key.split("/")[0]));
+}
+
+/** Move a file from the old folder to the current one, under the same name. */
+export async function moveMedia(key: string): Promise<{ key: string; url: string }> {
+	return rekey(key, key.replace(OLD_MEDIA_FOLDER, MEDIA_FOLDER));
 }

@@ -76,8 +76,8 @@ async function signUpload(key: string, contentType: string): Promise<IUploadTick
 	return { url: await getSignedUrl(s3, command, { expiresIn: 1800 }), publicUrl: publicUrl(key) };
 }
 
-async function list(prefix = "uploads/"): Promise<IStorageObject[]> {
-	const out = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix }));
+async function list(folder: string): Promise<IStorageObject[]> {
+	const out = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: `${folder}/` }));
 	return (out.Contents ?? [])
 		.filter((o): o is typeof o & { Key: string } => Boolean(o.Key))
 		.map((o) => ({

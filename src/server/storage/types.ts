@@ -4,7 +4,7 @@ import type { IStorageObject, IUploadTicket } from "@/types";
 
 // The storage contract the app depends on. Every media operation goes through
 // these methods, so the rest of the codebase never knows which backend stores
-// the bytes. `key` is always in `uploads/<name>` form (no leading slash).
+// the bytes. `key` is always in `<folder>/<name>` form (no leading slash).
 export interface IStorageProvider {
 	publicUrl(key: string): string;
 	// Prepares the backing store (e.g. create the bucket). No-op where unneeded.
@@ -12,10 +12,12 @@ export interface IStorageProvider {
 	upload(key: string, body: Uint8Array, contentType: string): Promise<{ key: string; publicUrl: string }>;
 	// A short-lived permit for the browser to send one file straight to storage.
 	signUpload(key: string, contentType: string): Promise<IUploadTicket>;
-	list(prefix?: string): Promise<IStorageObject[]>;
+	// The files in a folder, newest first; none when the folder does not exist.
+	list(folder: string): Promise<IStorageObject[]>;
 	remove(key: string): Promise<void>;
 	exists(key: string): Promise<boolean>;
-	// Moves the file to a new name in the same folder; nothing stays under the old one.
+	// Moves the file to a new name or to another folder, one at a time; nothing
+	// stays under the old key.
 	rename(srcKey: string, destKey: string): Promise<void>;
 	getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null>;
 }
