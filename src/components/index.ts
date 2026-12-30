@@ -20,7 +20,6 @@ export { default as Plan } from "./Plan";
 export { default as Plans } from "./Plans";
 export { default as Price } from "./Price";
 export { default as Quote } from "./Quote";
-export { default as Regions } from "./Regions";
 export { default as RichText, inlineText } from "./RichText";
 export { default as Section } from "./Section";
 export { default as Stat } from "./Stat";

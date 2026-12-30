@@ -7,12 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const generateMetadata = () => pageMetadata("online-coaching", "/online-coaching");
 
-interface IPageProps {
-	searchParams: Promise<{ region?: string | string[] }>;
-}
-
-export default async function OnlineCoachingPage({ searchParams }: IPageProps) {
-	const { region: chosen } = await searchParams;
-	const [page, region] = await Promise.all([getPage("online-coaching"), getRegion(chosen)]);
+export default async function OnlineCoachingPage() {
+	const [page, region] = await Promise.all([getPage("online-coaching"), getRegion()]);
 	return <SiteRenderer page={page} region={region} />;
 }

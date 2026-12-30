@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ServiceError } from "@/server/errors";
+import { getRegion } from "@/server/region";
 import { createLead } from "@/server/services/leads";
 import { applicationSchema } from "@/server/validators/lead";
 
@@ -23,7 +24,8 @@ export async function POST(request: Request) {
 	}
 
 	try {
-		await createLead(parsed.data);
+		const { name: region } = await getRegion(request.headers);
+		await createLead(parsed.data, region);
 		return NextResponse.json({ ok: true });
 	} catch (error) {
 		if (error instanceof ServiceError) {

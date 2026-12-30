@@ -20,16 +20,12 @@ export interface IPriceZone {
 	cardText: string;
 }
 
-// The link value that picks the page's own prices over the detected country's.
+// Saved with an application that saw the page's own prices.
 export const DEFAULT_REGION = "default";
 
-/** The zone to price for: the visitor's pick, or else the country they are in. */
-export function pickZone<T extends IPriceZone>(zones: T[], chosen?: string, country?: string | null): T | undefined {
-	if (chosen === DEFAULT_REGION) return undefined;
-	return (
-		zones.find((zone) => zone.name === chosen) ??
-		zones.find((zone) => country && zone.countries.includes(country.toUpperCase()))
-	);
+/** The zone to price for, from the visitor's country. */
+export function pickZone<T extends IPriceZone>(zones: T[], country?: string | null): T | undefined {
+	return zones.find((zone) => country && zone.countries.includes(country.toUpperCase()));
 }
 
 /** The packages with a zone's prices in place of the page's own. */

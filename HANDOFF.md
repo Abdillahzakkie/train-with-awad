@@ -53,11 +53,11 @@ With a placeholder key, email sends are logged instead of sent.
   from the browser straight to storage with a signed ticket, because the host caps
   a request body at 4.5 MB. ImageKit needs `IMAGEKIT_PUBLIC_KEY`; an S3 bucket
   needs a CORS rule that allows PUT.
-- Pricing zones: `content/zones.ts` picks a zone from the visitor's pick (the
-  `region` link parameter, not a cookie) or the host's `x-vercel-ip-country`
-  header, and swaps the online coaching prices by package name. Admin: Pricing
-  zones, under the coaching plans permission. The FAQ and terms still quote the
-  main prices.
+- Pricing zones: `content/zones.ts` picks a zone from the host's
+  `x-vercel-ip-country` header and swaps the online coaching prices by package
+  name. Visitors cannot switch zone and are not told zones exist, so keep prices
+  out of shared text such as the FAQ and terms. Admin: Pricing zones, under the
+  coaching plans permission.
 - Renaming a media file changes its link. `server/services/media` moves the file
   and updates the pages, ebook covers and logo that use it. Anything new that
   stores a media link must be added there.

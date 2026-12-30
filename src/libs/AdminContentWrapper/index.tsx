@@ -105,7 +105,6 @@ const FIELD_LABELS: Record<string, string> = {
 	linkLabel: "Small link text",
 	linkHref: "Small link address",
 	intro: "Opening text",
-	homeRegion: "Region name for these prices",
 	sentTitle: "Title after sending",
 	sentBody: "Message after sending",
 	nextStart: "Next start date (form answer)",
@@ -116,7 +115,6 @@ const FIELD_HINTS: Record<string, string> = {
 	ctaHref: "A page on your site, such as /apply, or a full link.",
 	linkHref: "A page on your site, such as /apply, or a full link.",
 	nextStart: "People choose this or “Later” when they apply.",
-	homeRegion: "Shown to visitors only when you have pricing zones.",
 	imageAlt: "Read out to people who can't see it.",
 	alt: "Read out to people who can't see it.",
 };

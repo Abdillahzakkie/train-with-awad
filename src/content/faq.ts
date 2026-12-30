@@ -17,7 +17,7 @@ export const FAQS: IFaq[] = [
 	},
 	{
 		question: "How do I pay, and can I cancel?",
-		answer: "You pay for your package with a secure link: £297 for 3 months, £396 for 4 or £594 for 6. You can pay by card, Klarna or Clearpay. You have 14 days to change your mind. Nothing renews on its own.",
+		answer: "You pay for your package with a secure link. The prices are on the Online coaching page, and I’ll confirm yours and how you can pay before you buy. You have 14 days to change your mind. Nothing renews on its own.",
 	},
 	{
 		question: "What if I don’t have a gym membership?",

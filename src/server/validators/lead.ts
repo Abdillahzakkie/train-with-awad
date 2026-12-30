@@ -56,11 +56,9 @@ export type TApplication = Record<string, unknown> & {
 	whatsapp?: string;
 	goal: string;
 	package: string;
-	region?: string;
 };
 
 // The whole application, as POST /api/leads receives it.
-export const applicationSchema = answersSchema(APPLICATION_STEPS.flatMap((step) => step.questions)).extend({
-	// Which pricing region the applicant saw; not a question.
-	region: text(100).optional(),
-}) as unknown as z.ZodType<TApplication>;
+export const applicationSchema = answersSchema(
+	APPLICATION_STEPS.flatMap((step) => step.questions),
+) as unknown as z.ZodType<TApplication>;

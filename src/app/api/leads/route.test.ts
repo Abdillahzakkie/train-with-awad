@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { VALID_APPLICATION } from "@/server/validators/lead.fixture";
+
+vi.mock("server-only", () => ({}));
 
 // Point the server at a throwaway per-run database on the shared Docker Mongo
 // BEFORE the route (and the services it imports) loads config.
@@ -8,6 +10,7 @@ const DB_NAME = `train-with-awad-itest-${process.pid}-${Date.now()}`;
 process.env.MONGODB_URI = `mongodb://127.0.0.1:27018/${DB_NAME}`;
 
 const { POST } = await import("@/app/api/leads/route");
+const { PriceZone } = await import("@/server/models/PriceZone");
 const { Lead } = await import("@/server/models/Lead");
 const { connectToDatabase } = await import("@/server/db/connect");
 
@@ -53,6 +56,17 @@ describe("POST /api/leads (integration)", () => {
 			name: "Route Tester",
 			answers: { heart: "Yes", healthConsent: true },
 		});
+	});
+
+	it("saves the zone for the visitor's country, whatever the body claims", async () => {
+		await PriceZone.create({ name: "Africa", countries: ["NG"], prices: [], status: "Published" });
+		const request = postRequest(
+			JSON.stringify({ ...VALID_APPLICATION, email: "zone@example.com", region: "default" }),
+		);
+		request.headers.set("x-vercel-ip-country", "NG");
+
+		expect((await POST(request)).status).toBe(200);
+		expect((await Lead.findOne({ email: "zone@example.com" }).lean())?.region).toBe("Africa");
 	});
 
 	it("400 and persists nothing for a body missing email", async () => {
