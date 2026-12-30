@@ -18,6 +18,7 @@ interface ISettings {
 	coachNotifyEmail: string;
 	emailFrom: string;
 	logoUrl: string;
+	faviconUrl: string;
 }
 
 interface IPasskey {
@@ -57,6 +58,64 @@ function deviceLabel(): string {
 	return `${browser} on ${os}`;
 }
 
+interface IImageSettingProps {
+	name: string;
+	value: string;
+	// What the reset button goes back to; empty shows no image.
+	original: string;
+	resetLabel: string;
+	onChange: (url: string) => void;
+}
+
+// One brand image: its preview, an upload, and a way back.
+function ImageSetting({ name, value, original, resetLabel, onChange }: IImageSettingProps) {
+	const { toast } = useAdmin();
+	const [busy, setBusy] = useState(false);
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	const upload = async (file: File) => {
+		setBusy(true);
+		try {
+			if (!file.type.startsWith("image/")) throw new Error("Choose a PNG, JPG, or SVG image.");
+			onChange(await uploadMedia(file));
+		} catch (e) {
+			toast((e as Error).message, "danger");
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	return (
+		<div className="panel">
+			{value ? (
+				<LogoPreviewStyled>
+					<img src={value} alt={`Your ${name}`} />
+				</LogoPreviewStyled>
+			) : (
+				<p>You have no {name} yet.</p>
+			)}
+			<div className="buttons">
+				<AdminButton onClick={() => inputRef.current?.click()} disabled={busy}>
+					{busy ? "Uploading…" : `Upload a new ${name}`}
+				</AdminButton>
+				{value !== original && <AdminButton onClick={() => onChange(original)}>{resetLabel}</AdminButton>}
+			</div>
+			<input
+				ref={inputRef}
+				type="file"
+				accept="image/*"
+				hidden
+				aria-label={`Upload a new ${name}`}
+				onChange={(e) => {
+					const file = e.target.files?.[0];
+					e.target.value = ""; // Let the same file be chosen again after an error.
+					if (file) upload(file);
+				}}
+			/>
+		</div>
+	);
+}
+
 export default function AdminSettingsWrapper() {
 	const router = useRouter();
 	const {
@@ -83,7 +142,6 @@ export default function AdminSettingsWrapper() {
 		});
 	const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(settingsData?.settings);
 	useUnsavedWarning(dirty);
-	const [logoBusy, setLogoBusy] = useState(false);
 
 	const [adding, setAdding] = useState(false);
 	const [removing, setRemoving] = useState<IPasskey | null>(null);
@@ -142,20 +200,6 @@ export default function AdminSettingsWrapper() {
 		}
 	};
 
-	const logoInputRef = useRef<HTMLInputElement>(null);
-
-	const uploadLogo = async (file: File) => {
-		setLogoBusy(true);
-		try {
-			if (!file.type.startsWith("image/")) throw new Error("Choose a PNG, JPG, or SVG image.");
-			edit({ logoUrl: await uploadMedia(file) });
-		} catch (e) {
-			toast((e as Error).message, "danger");
-		} finally {
-			setLogoBusy(false);
-		}
-	};
-
 	const confirmRemove = async () => {
 		if (!removing) return;
 		setRemoving(null);
@@ -170,7 +214,10 @@ export default function AdminSettingsWrapper() {
 
 	return (
 		<>
-			<PageHeader title="Settings" subtitle="Your logo, where application emails go, and how you sign in." />
+			<PageHeader
+				title="Settings"
+				subtitle="Your logo and favicon, where application emails go, and how you sign in."
+			/>
 
 			{settingsError && (
 				<AdminNotice tone="danger">Couldn't load your settings. Refresh the page to try again.</AdminNotice>
@@ -183,32 +230,30 @@ export default function AdminSettingsWrapper() {
 							<h2>Logo</h2>
 							<p>Shown at the top of your site and in this admin. A wide logo works best.</p>
 						</div>
-						<div className="panel">
-							<LogoPreviewStyled>
-								<img src={settings.logoUrl || DEFAULT_LOGO} alt="Your logo" />
-							</LogoPreviewStyled>
-							<div className="buttons">
-								<AdminButton onClick={() => logoInputRef.current?.click()} disabled={logoBusy}>
-									{logoBusy ? "Uploading…" : "Upload a new logo"}
-								</AdminButton>
-								{settings.logoUrl && settings.logoUrl !== DEFAULT_LOGO && (
-									<AdminButton onClick={() => edit({ logoUrl: DEFAULT_LOGO })}>
-										Go back to the original
-									</AdminButton>
-								)}
-							</div>
-							<input
-								ref={logoInputRef}
-								type="file"
-								accept="image/*"
-								hidden
-								onChange={(e) => {
-									const file = e.target.files?.[0];
-									e.target.value = "";
-									if (file) uploadLogo(file);
-								}}
-							/>
+						<ImageSetting
+							name="logo"
+							value={settings.logoUrl || DEFAULT_LOGO}
+							original={DEFAULT_LOGO}
+							resetLabel="Go back to the original"
+							onChange={(logoUrl) => edit({ logoUrl })}
+						/>
+					</GroupStyled>
+
+					<GroupStyled disabled={!editable}>
+						<div className="about">
+							<h2>Favicon</h2>
+							<p>
+								The small icon in the browser tab, and on a phone's home screen. Use a square PNG, at
+								least 192 by 192 pixels.
+							</p>
 						</div>
+						<ImageSetting
+							name="favicon"
+							value={settings.faviconUrl}
+							original=""
+							resetLabel="Remove"
+							onChange={(faviconUrl) => edit({ faviconUrl })}
+						/>
 					</GroupStyled>
 
 					<GroupStyled disabled={!editable}>

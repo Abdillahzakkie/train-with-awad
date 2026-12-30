@@ -49,7 +49,7 @@ beforeEach(async () => {
 		key: "site",
 		data: { pages: { home: { image: `${OLD}?v=1`, photos: [{ image: OTHER }] } } },
 	});
-	await Settings.create({ key: "settings", data: { logoUrl: OLD } });
+	await Settings.create({ key: "settings", data: { logoUrl: OLD, faviconUrl: OLD } });
 	await Ebook.create({ slug: "saved", title: "A", priceGBP: 1, cover: OLD });
 	await Ebook.create({ slug: "other", title: "C", priceGBP: 1, cover: OTHER });
 });
@@ -60,7 +60,7 @@ it("moves the file, keeps its ending, and updates every use of it", async () => 
 	expect(key).toMatch(/^uploads\/\d+-Awad_at_the_gym\.jpg$/);
 	expect([...files]).toEqual([key]);
 	expect(await heroOf()).toBe(`${url}?v=1`);
-	expect((await Settings.findOne({ key: "settings" }).lean())?.data.logoUrl).toBe(url);
+	expect((await Settings.findOne({ key: "settings" }).lean())?.data).toEqual({ logoUrl: url, faviconUrl: url });
 	expect(await coverOf("saved")).toBe(url);
 	expect(await coverOf("other")).toBe(OTHER);
 });
