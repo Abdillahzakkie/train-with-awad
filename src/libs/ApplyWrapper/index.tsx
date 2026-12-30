@@ -13,14 +13,12 @@ interface IProps {
 	// The answers the admin controls, by question name (packages, start date).
 	options: Record<string, string[]>;
 	chosenPackage?: string;
-	// The pricing region these prices came from, saved with the application.
-	region?: string;
 }
 
 // The coaching application, one step on screen at a time. Each step is checked
 // with the server's schema before the next. Answers stay in memory only: they
 // include health details, so nothing is written to the browser's storage.
-export default function ApplyWrapper({ options, chosenPackage, region }: IProps) {
+export default function ApplyWrapper({ options, chosenPackage }: IProps) {
 	const submitLead = useSubmitLead();
 	const [index, setIndex] = useState(0);
 	const [answers, setAnswers] = useState<TAnswers>(chosenPackage ? { package: chosenPackage } : {});
@@ -61,7 +59,7 @@ export default function ApplyWrapper({ options, chosenPackage, region }: IProps)
 		}
 		setStatus("submitting");
 		try {
-			await submitLead({ ...answers, region });
+			await submitLead(answers);
 			setStatus("sent");
 		} catch {
 			setStatus("error");

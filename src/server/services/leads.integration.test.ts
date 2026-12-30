@@ -40,9 +40,8 @@ describe("createLead (integration)", () => {
 			email: "zed@example.com",
 			goal: "Other",
 			package: "3 months, €349",
-			region: "Europe",
 		};
-		const stored = await Lead.findById((await createLead(answers))._id).lean();
+		const stored = await Lead.findById((await createLead(answers, "Europe"))._id).lean();
 		expect(stored?.region).toBe("Europe");
 		expect(stored?.answers).not.toHaveProperty("region");
 	});

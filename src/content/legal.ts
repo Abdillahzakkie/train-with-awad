@@ -43,7 +43,7 @@ export const PRIVACY_CONTENT: ILegalContent = {
 
 export const TERMS_CONTENT: ILegalContent = {
 	title: "Coaching terms",
-	updated: "Last updated 25 December 2026",
+	updated: "Last updated 30 December 2026",
 	intro: "These terms cover TrainwithAwad 1:1 online coaching in packages of 3, 4 or 6 months, run by Awad in the UK. Please read them before you pay. If anything is unclear, email [trainwithawad@gmail.com](mailto:trainwithawad@gmail.com).",
 	sections: [
 		{
@@ -52,7 +52,7 @@ export const TERMS_CONTENT: ILegalContent = {
 		},
 		{
 			heading: "Price and payment",
-			body: "- The packages are £297 for 3 months, £396 for 4 months and £594 for 6 months.\n- You pay for your package by secure link before I send your plan. You can pay by card, Klarna or Clearpay.\n- If you choose Klarna or Clearpay, they decide whether to accept you. Your agreement for those payments is with them, so read their terms before you agree.",
+			body: "- The packages last 3, 4 or 6 months. The prices are on the [online coaching page](/online-coaching), and I confirm yours before you pay.\n- You pay for your package by secure link before I send your plan. I'll tell you how you can pay. Klarna and Clearpay are not available everywhere.\n- If you choose Klarna or Clearpay, they decide whether to accept you. Your agreement for those payments is with them, so read their terms before you agree.",
 		},
 		{
 			heading: "Cancelling",

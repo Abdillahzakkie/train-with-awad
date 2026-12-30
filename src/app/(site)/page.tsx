@@ -20,17 +20,12 @@ const ORG_LD = {
 	areaServed: "Northampton",
 };
 
-interface IPageProps {
-	searchParams: Promise<{ region?: string | string[] }>;
-}
-
-export default async function HomePage({ searchParams }: IPageProps) {
-	const { region: chosen } = await searchParams;
+export default async function HomePage() {
 	const [page, plans, ebooks, region] = await Promise.all([
 		getPage("home"),
 		getPlans({ publishedOnly: true }),
 		getEbooks({ publishedOnly: true }),
-		getRegion(chosen),
+		getRegion(),
 	]);
 
 	return (

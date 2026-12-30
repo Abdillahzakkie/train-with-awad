@@ -23,15 +23,12 @@ const africa = zone("Africa", { countries: ["NG"] });
 
 describe("pickZone", () => {
 	it.each([
-		["the visitor's country", undefined, "FR", "Europe"],
-		["a lower-case country", undefined, "ng", "Africa"],
-		["no zone for a country in none", undefined, "GB", undefined],
-		["no zone when the country is unknown", undefined, null, undefined],
-		["the visitor's pick over their country", "Africa", "FR", "Africa"],
-		["the page's own prices when picked", "default", "FR", undefined],
-		["the country when the pick no longer exists", "Gone", "FR", "Europe"],
-	])("uses %s", (_label, chosen, country, expected) => {
-		expect(pickZone([europe, africa], chosen, country)?.name).toBe(expected);
+		["the visitor's country", "FR", "Europe"],
+		["a lower-case country", "ng", "Africa"],
+		["no zone for a country in none", "GB", undefined],
+		["no zone when the country is unknown", null, undefined],
+	])("uses %s", (_label, country, expected) => {
+		expect(pickZone([europe, africa], country)?.name).toBe(expected);
 	});
 });
 

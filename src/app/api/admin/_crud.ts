@@ -146,7 +146,7 @@ export const preparePriceZone: Prepare = (body, partial) => {
 	}
 	if (typeof data.name === "string") {
 		data.name = data.name.trim();
-		// The region links use the name, and "default" there means the page's prices.
+		// An application saves the zone's name, and "default" there means the page's prices.
 		if (!data.name || (data.name as string).toLowerCase() === DEFAULT_REGION) {
 			throw badRequest("Give the zone a name other than “default”.");
 		}

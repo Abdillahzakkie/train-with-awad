@@ -171,7 +171,6 @@ const onlineCoaching: ISitePage = {
 		}),
 		section("packages", "packages", 4, {
 			title: "Pick your package",
-			homeRegion: "United Kingdom",
 			packages: [
 				{ name: "3 months", price: "£297", note: "Works out at £99 a month", ctaLabel: APPLY.ctaLabel },
 				{ name: "4 months", price: "£396", note: "Works out at £99 a month", ctaLabel: APPLY.ctaLabel },
@@ -386,7 +385,9 @@ export function withDefaults(stored: SiteContentData): SiteContentData {
 			.sort((a, b) => a.order - b.order)
 			.map((item) => {
 				const match = shipped.sections.find((candidate) => candidate.id === item.id);
-				return { ...item, fields: { ...match?.fields, ...item.fields } };
+				// The region links that showed this name are gone.
+				const { homeRegion: _retired, ...fields } = item.fields;
+				return { ...item, fields: { ...match?.fields, ...fields } };
 			});
 		shipped.sections.forEach((item, i) => {
 			if (sections.some((existing) => existing.id === item.id)) return;

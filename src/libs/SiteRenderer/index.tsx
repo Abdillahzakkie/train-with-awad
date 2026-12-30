@@ -14,7 +14,6 @@ import {
 	Plans,
 	Price,
 	Quote,
-	Regions,
 	RichText,
 	Section,
 	Stat,
@@ -22,7 +21,7 @@ import {
 	Steps,
 } from "@/components";
 import { ebookPrice } from "@/content";
-import { DEFAULT_REGION, zoneCard, zonePackages } from "@/content/zones";
+import { zoneCard, zonePackages } from "@/content/zones";
 import ApplyWrapper from "@/libs/ApplyWrapper";
 import CheckinWrapper from "@/libs/CheckinWrapper";
 import type { PublicEbook, PublicFaq, PublicPlan, PublicTestimonial } from "@/server/data";
@@ -92,19 +91,6 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 	const layout = LAYOUT[page.slug] ?? {};
 	const { region } = collections;
 	const zone = region?.zone;
-	const hasZones = region !== undefined && region.zones.length > 0;
-	const regionName = hasZones ? (zone?.name ?? DEFAULT_REGION) : undefined;
-	// Carry the region to the next page so it shows the same prices.
-	const regionQuery = regionName ? `region=${encodeURIComponent(regionName)}` : "";
-	const regions = (anchor: string) =>
-		hasZones && (
-			<Regions
-				defaultName={region.mainName}
-				names={region.zones.map((item) => item.name)}
-				current={zone?.name}
-				anchor={anchor}
-			/>
-		);
 
 	switch (section.type) {
 		case "hero": {
@@ -129,8 +115,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 
 		case "plans":
 			return (
-				<Section id="plans" eyebrow={str(f, "eyebrow")} title={str(f, "title")} sub={str(f, "sub")}>
-					{regions("plans")}
+				<Section eyebrow={str(f, "eyebrow")} title={str(f, "title")} sub={str(f, "sub")}>
 					<Plans>
 						{collections.plans.map((plan) => {
 							const main = { price: plan.priceLabel, text: plan.blurb };
@@ -146,12 +131,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 									featured={plan.featured}
 									tag={plan.featured ? "Most popular" : undefined}
 								>
-									<Button
-										as="a"
-										href={zoned && regionQuery ? `${plan.ctaHref}?${regionQuery}` : plan.ctaHref}
-										variant="outline"
-										block
-									>
+									<Button as="a" href={plan.ctaHref} variant="outline" block>
 										{planCta(plan.name, plan.ctaHref)}
 									</Button>
 								</Plan>
@@ -165,7 +145,6 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 			const note = zone ? zone.payNote : str(f, "note");
 			return (
 				<Section id="packages" title={str(f, "title")}>
-					{regions("packages")}
 					<Plans>
 						{zonePackages(list<IPackage>(f, "packages"), zone)
 							.filter((item) => item.name)
@@ -173,7 +152,7 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 								<Plan key={item.name} name={item.name} price={item.price} desc={item.note}>
 									<Button
 										as="a"
-										href={`/apply?package=${encodeURIComponent(item.name)}${regionQuery && `&${regionQuery}`}`}
+										href={`/apply?package=${encodeURIComponent(item.name)}`}
 										variant="primary"
 										block
 										aria-label={`${item.ctaLabel}, ${item.name}`}
@@ -368,7 +347,6 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 							start: [str(f, "nextStart"), "Later"].filter(Boolean),
 						}}
 						chosenPackage={collections.chosenPackage}
-						region={regionName}
 					/>
 				</Section>
 			);

@@ -128,7 +128,7 @@ function ZoneFields({ form, set, errors, editingId, onSale }: IFormProps<IZoneFo
 				htmlFor="z-name"
 				required
 				error={errors.name}
-				hint="Visitors see this, for example Europe."
+				hint="For example Europe. Only you see this."
 			>
 				<AdminInput
 					id="z-name"
