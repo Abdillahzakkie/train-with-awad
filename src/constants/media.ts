@@ -2,6 +2,14 @@
 // providers, the public site, and the admin, so all three agree.
 export type TMediaKind = "image" | "video" | "file";
 
+// Where uploads go. Files from before the folder had the site's name stay in the
+// old one until an admin moves them.
+export const MEDIA_FOLDER = "trainwithawad";
+export const OLD_MEDIA_FOLDER = "uploads";
+
+/** A stored file's own name: its key is `<folder>/<timestamp>-<name>`. */
+export const mediaName = (key: string) => key.replace(/^[^/]+\/(\d+-)?/, "");
+
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 const VIDEO_EXT = /\.(mp4|mov|webm|m4v|ogv)$/i;
 

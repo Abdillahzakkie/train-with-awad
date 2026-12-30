@@ -58,6 +58,9 @@ With a placeholder key, email sends are logged instead of sent.
   name. Visitors cannot switch zone and are not told zones exist, so keep prices
   out of shared text such as the FAQ and terms. Admin: Pricing zones, under the
   coaching plans permission.
+- Uploads go to the `trainwithawad` folder. Files in the old `uploads` folder still
+  work, and Media offers to move them. Preview and production share one ImageKit
+  account, so move, rename and delete from production only.
 - Renaming a media file changes its link. `server/services/media` moves the file
   and updates the pages, ebook covers and logo that use it. Anything new that
   stores a media link must be added there.

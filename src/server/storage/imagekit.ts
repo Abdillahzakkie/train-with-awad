@@ -71,8 +71,14 @@ async function signUpload(key: string): Promise<IUploadTicket> {
 }
 
 // assets.list returns files and folders; keep the files and shape them.
-async function list(prefix = "uploads/"): Promise<IStorageObject[]> {
-	const items = await ik().assets.list({ path: prefix.replace(/\/$/, ""), type: "file", limit: 1000 });
+async function list(folder: string): Promise<IStorageObject[]> {
+	let items: Awaited<ReturnType<ImageKit["assets"]["list"]>>;
+	try {
+		items = await ik().assets.list({ path: folder, type: "file", limit: 1000 });
+	} catch (e) {
+		if (e instanceof ImageKit.NotFoundError) return [];
+		throw e;
+	}
 	return items
 		.filter((f): f is typeof f & { filePath: string } => "filePath" in f && typeof f.filePath === "string")
 		.map((f) => {
@@ -120,6 +126,15 @@ async function exists(key: string): Promise<boolean> {
 // ImageKit renames in place, every version included, so no second copy exists at
 // any point. The purge clears the old name from its CDN as well.
 async function rename(srcKey: string, destKey: string): Promise<void> {
+	const folder = destKey.slice(0, destKey.lastIndexOf("/"));
+	if (!srcKey.startsWith(`${folder}/`)) {
+		// The folder may exist already. If it could not be made, the move fails.
+		await ik()
+			.folders.create({ folderName: folder, parentFolderPath: "/" })
+			.catch(() => undefined);
+		await ik().files.move({ sourceFilePath: `/${srcKey}`, destinationPath: `/${folder}/` });
+		return;
+	}
 	await ik().files.rename({
 		filePath: `/${srcKey}`,
 		newFileName: destKey.slice(destKey.lastIndexOf("/") + 1),

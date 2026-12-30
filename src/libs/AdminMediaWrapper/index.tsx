@@ -7,7 +7,7 @@ import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import useSWR, { useSWRConfig } from "swr";
 import Media from "@/components/Media";
 import { api, fetcher } from "@/constants";
-import { UPLOAD_ACCEPT } from "@/constants/media";
+import { mediaName, OLD_MEDIA_FOLDER, UPLOAD_ACCEPT } from "@/constants/media";
 import { useAdmin } from "@/libs/adminContext";
 import {
 	AdminButton,
@@ -25,14 +25,9 @@ import { DropStyled, MediaGridStyled } from "./styled";
 
 type TFilter = "all" | "image" | "video";
 
-// The stored key is `uploads/<timestamp>-<name>`; show the original name.
-function fileName(key: string): string {
-	return key.replace(/^uploads\//, "").replace(/^\d+-/, "");
-}
-
 /** Splits "gym.jpg" into the part a person renames and the ending that must stay. */
 function splitName(key: string): { stem: string; ending: string } {
-	const name = fileName(key);
+	const name = mediaName(key);
 	const dot = name.lastIndexOf(".");
 	return dot > 0 ? { stem: name.slice(0, dot), ending: name.slice(dot) } : { stem: name, ending: "" };
 }
@@ -63,6 +58,8 @@ export default function AdminMediaWrapper() {
 	const [renaming, setRenaming] = useState<{ item: IStorageObject; name: string } | null>(null);
 	const [renameError, setRenameError] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [moving, setMoving] = useState("");
+	const old = (data?.items ?? []).filter((item) => item.key.startsWith(`${OLD_MEDIA_FOLDER}/`));
 
 	const shown = media.filter((item) => filter === "all" || item.kind === filter);
 	const count = (kind: TFilter) => media.filter((item) => item.kind === kind).length;
@@ -109,6 +106,45 @@ export default function AdminMediaWrapper() {
 		}
 	};
 
+	// Renames or moves one file. It is swapped in place because storage can take a
+	// few seconds to list the new key.
+	const patch = async (item: IStorageObject, change: { name?: string }) => {
+		const { data: moved } = await api().patch<{ key: string; url: string }>("/api/admin/upload", {
+			key: item.key,
+			...change,
+		});
+		await mutate(
+			(prev) => prev && { items: prev.items.map((it) => (it.key === item.key ? { ...it, ...moved } : it)) },
+			{ revalidate: false },
+		);
+	};
+
+	// Loaded copies still hold the old link; drop them so no form saves it back.
+	const forgetOldLinks = async () => {
+		await Promise.all(
+			["/api/admin/ebooks", "/api/admin/settings"].map((key) => setCached(key, undefined, { revalidate: false })),
+		);
+		router.refresh();
+	};
+
+	const moveOld = async () => {
+		const failed: string[] = [];
+		setErrors([]);
+		// One at a time: each move rewrites the same saved pages.
+		for (const [i, item] of old.entries()) {
+			setMoving(`Moving ${i + 1} of ${old.length}…`);
+			try {
+				await patch(item, {});
+			} catch {
+				failed.push(`${mediaName(item.key)} wasn't moved and still works. Try again in a moment.`);
+			}
+		}
+		await forgetOldLinks();
+		setMoving("");
+		setErrors(failed);
+		if (failed.length < old.length) toast("Moved. Everywhere they're used on your site still works.");
+	};
+
 	const saveName = async () => {
 		if (!renaming) return;
 		const { item } = renaming;
@@ -120,22 +156,8 @@ export default function AdminMediaWrapper() {
 		setBusy(true);
 		setRenameError("");
 		try {
-			const { data: renamed } = await api().patch<{ key: string; url: string }>("/api/admin/upload", {
-				key: item.key,
-				name,
-			});
-			// Swap it in place: storage can take a few seconds to list the new name.
-			await mutate(
-				(prev) => prev && { items: prev.items.map((it) => (it.key === item.key ? { ...it, ...renamed } : it)) },
-				{ revalidate: false },
-			);
-			// Forget loaded copies that still hold the old link, so no form saves it back.
-			await Promise.all(
-				["/api/admin/ebooks", "/api/admin/settings"].map((key) =>
-					setCached(key, undefined, { revalidate: false }),
-				),
-			);
-			router.refresh();
+			await patch(item, { name });
+			await forgetOldLinks();
 			setRenaming(null);
 			toast("Renamed. Everywhere it's used on your site still works.");
 		} catch (e) {
@@ -190,6 +212,19 @@ export default function AdminMediaWrapper() {
 				</DropStyled>
 			)}
 
+			{editable && old.length > 0 && (
+				<AdminNotice tone="info">
+					<p>
+						{old.length === 1 ? "1 file is" : `${old.length} files are`} still in the old “
+						{OLD_MEDIA_FOLDER}” folder. Moving {old.length === 1 ? "it" : "them"} updates every page on your
+						site. Links you've shared elsewhere will stop working.
+					</p>
+					<AdminButton onClick={moveOld} disabled={moving !== "" || progress !== ""}>
+						{moving || "Move files"}
+					</AdminButton>
+				</AdminNotice>
+			)}
+
 			{errors.map((message) => (
 				<AdminNotice key={message} tone="danger">
 					{message}
@@ -221,7 +256,7 @@ export default function AdminMediaWrapper() {
 			) : (
 				<MediaGridStyled>
 					{shown.map((item) => {
-						const name = fileName(item.key);
+						const name = mediaName(item.key);
 						return (
 							<li key={item.key}>
 								<Media src={item.url} alt={name} />
@@ -304,7 +339,7 @@ export default function AdminMediaWrapper() {
 			>
 				{removing && (
 					<p>
-						“{fileName(removing.key)}” will be removed. Any page using it shows a gap until you choose
+						“{mediaName(removing.key)}” will be removed. Any page using it shows a gap until you choose
 						another. You can't undo this.
 					</p>
 				)}

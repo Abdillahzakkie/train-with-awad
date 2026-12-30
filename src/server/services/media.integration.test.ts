@@ -9,13 +9,17 @@ vi.mock("server-only", () => ({}));
 const files = new Set<string>();
 vi.mock("@/server/storage", () => ({
 	publicUrl: (key: string) => `https://cdn.test/${key}`,
+	listObjects: async (folder: string) =>
+		[...files]
+			.filter((key) => key.startsWith(`${folder}/`))
+			.map((key) => ({ key, lastModified: key.split("/")[1] })),
 	renameObject: async (from: string, to: string) => {
 		if (!files.delete(from)) throw new Error("missing");
 		files.add(to);
 	},
 }));
 
-const { renameMedia } = await import("@/server/services/media");
+const { listMedia, moveMedia, renameMedia, uploadKey } = await import("@/server/services/media");
 const { SiteContent } = await import("@/server/models/SiteContent");
 const { Settings } = await import("@/server/models/Settings");
 const { Ebook } = await import("@/server/models/Ebook");
@@ -72,4 +76,19 @@ it("puts the file and links back when a link can't be saved", async () => {
 	expect([...files]).toEqual(["uploads/1-gym.jpg"]);
 	expect(await heroOf()).toBe(`${OLD}?v=1`);
 	expect(await coverOf("saved")).toBe(OLD);
+});
+
+it("moves an old file to the current folder under the same name, links included", async () => {
+	files.add("trainwithawad/3-new.jpg");
+	const { url } = await moveMedia("uploads/1-gym.jpg");
+
+	expect(url).toBe("https://cdn.test/trainwithawad/1-gym.jpg");
+	expect((await listMedia()).map((item) => item.key)).toEqual(["trainwithawad/3-new.jpg", "trainwithawad/1-gym.jpg"]);
+	expect(await heroOf()).toBe(`${url}?v=1`);
+	expect(await coverOf("saved")).toBe(url);
+	expect(await coverOf("other")).toBe(OTHER);
+});
+
+it("puts new uploads in the site's folder", () => {
+	expect(uploadKey("my photo.jpg")).toMatch(/^trainwithawad\/\d+-my_photo\.jpg$/);
 });
