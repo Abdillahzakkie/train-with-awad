@@ -63,4 +63,11 @@ export const HeroMediaStyled = styled.div`
 		object-fit: cover;
 		object-position: center 30%;
 	}
+	/* Holds a widescreen shape until the video's own is known, so the page does not
+	   jump. Tall enough for a full-width widescreen video without side bars. */
+	video {
+		height: auto;
+		aspect-ratio: auto 16 / 9;
+		max-height: 640px;
+	}
 `;

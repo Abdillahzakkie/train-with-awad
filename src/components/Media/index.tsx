@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { mediaKind } from "@/constants/media";
+import { mediaKind, videoPoster } from "@/constants/media";
 import { VideoStyled } from "./styled";
 
 interface IMediaProps {
@@ -14,16 +14,19 @@ interface IMediaProps {
 // through this, so any slot takes either.
 export default function Media({ src, alt, still, style }: IMediaProps) {
 	if (mediaKind(src) !== "video") return <img src={src} alt={alt} loading="lazy" style={style} />;
+	const poster = videoPoster(src);
 	return (
 		<VideoStyled
-			// The time fragment makes iOS paint a first frame instead of a blank box.
-			src={src.includes("#") ? src : `${src}#t=0.1`}
+			// Without a poster, the time fragment makes iOS paint a first frame instead
+			// of a blank box.
+			src={poster || src.includes("#") ? src : `${src}#t=0.1`}
+			poster={poster}
 			aria-label={alt || undefined}
 			aria-hidden={still && !alt ? true : undefined}
 			controls={!still}
 			muted={still}
 			playsInline
-			preload="metadata"
+			preload={still && poster ? "none" : "metadata"}
 			style={style}
 		/>
 	);

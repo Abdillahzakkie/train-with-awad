@@ -12,6 +12,16 @@ export function mediaKind(keyOrUrl: string): TMediaKind {
 	return "file";
 }
 
+/**
+ * A still picture of a video, to show until it plays. ImageKit makes one from
+ * any video it stores; other hosts have none.
+ */
+export function videoPoster(url: string): string | undefined {
+	const path = url.split(/[?#]/)[0] ?? "";
+	if (!path.startsWith("https://ik.imagekit.io/")) return undefined;
+	return `${path}/ik-thumbnail.jpg?tr=so-0.1,w-1280,f-jpg`;
+}
+
 // The formats every current browser plays. A .mov from an iPhone does not play
 // in Chrome or on Android, so it is turned away at upload.
 export const VIDEO_TYPES = ["video/mp4", "video/webm"];

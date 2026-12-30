@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isUploadType, mediaKind } from "@/constants/media";
+import { isUploadType, mediaKind, videoPoster } from "@/constants/media";
 
 it.each([
 	["/photos/client-1.jpg", "image"],
@@ -15,4 +15,11 @@ it.each([
 it("accepts images and the videos every browser plays", () => {
 	expect(["image/png", "video/mp4", "video/webm"].every(isUploadType)).toBe(true);
 	expect(["video/quicktime", "application/pdf", ""].some(isUploadType)).toBe(false);
+});
+
+it("gives a stored video a still picture, and a video from elsewhere none", () => {
+	expect(videoPoster("https://ik.imagekit.io/awad/uploads/1-intro.mp4?updatedAt=12#t=3")).toBe(
+		"https://ik.imagekit.io/awad/uploads/1-intro.mp4/ik-thumbnail.jpg?tr=so-0.1,w-1280,f-jpg",
+	);
+	expect(videoPoster("https://example.com/clip.mp4")).toBeUndefined();
 });
