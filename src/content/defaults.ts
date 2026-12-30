@@ -306,6 +306,24 @@ const contact: ISitePage = {
 	],
 };
 
+const checkin: ISitePage = {
+	slug: "checkin",
+	metaTitle: "Sunday check-in",
+	metaDescription: "The weekly check-in for my coaching clients.",
+	sections: [
+		section("hero", "hero", 0, {
+			eyebrow: "For my clients",
+			title: "Sunday check-in",
+			lede: "Takes about 5 minutes. Be honest: bad weeks are useful too. I’ll reply with your feedback on Monday.",
+		}),
+		section("form", "checkinForm", 1, {
+			note: "Your answers go to me only. Read the [privacy policy](/privacy).",
+			sentTitle: "Check-in sent.",
+			sentBody: "Thanks. I’ll review it and send your feedback on Monday.",
+		}),
+	],
+};
+
 function legalPage(slug: string, copy: ILegalContent, metaDescription: string): ISitePage {
 	return {
 		slug,
@@ -328,6 +346,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
 		ebooks,
 		faq,
 		contact,
+		checkin,
 		privacy: legalPage(
 			"privacy",
 			PRIVACY_CONTENT,

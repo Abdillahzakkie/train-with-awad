@@ -10,6 +10,7 @@ const ROUTES = [
 	"/results",
 	"/faq",
 	"/apply",
+	"/checkin",
 	"/privacy",
 	"/terms",
 	"/in-person-terms",
@@ -34,6 +35,7 @@ const REDIRECTS = {
 	"/legal": "/privacy",
 	"/privacy.html": "/privacy",
 	"/terms.html": "/terms",
+	"/checkin.html": "/checkin",
 };
 
 for (const [from, to] of Object.entries(REDIRECTS)) {
@@ -93,4 +95,37 @@ test("a package button leads to an application that sends", async ({ page }) => 
 	await page.getByLabel(/agree to be contacted/i).check();
 	await page.getByRole("button", { name: "Send application" }).click();
 	await expect(page.getByText("Application sent.")).toBeVisible({ timeout: 15_000 });
+});
+
+test("a client's weekly check-in sends", async ({ page }) => {
+	await page.goto("/checkin");
+	const send = page.getByRole("button", { name: "Send check-in" });
+	const answer = (label: RegExp, value: string) => page.getByLabel(label).fill(value);
+	const pick = (question: RegExp, option: string) =>
+		page.getByRole("group", { name: question }).getByLabel(option, { exact: true }).check();
+
+	// Sending it empty says what is missing and goes to the first question.
+	await send.click();
+	await expect(page.getByText(/Some answers are missing/)).toBeVisible();
+	await expect(page.getByLabel(/full name/i)).toBeFocused();
+
+	await answer(/full name/i, "E2E Client");
+	await answer(/your email/i, "e2e@example.com");
+	await answer(/morning weight/i, "82,5");
+	await pick(/progress photos/i, "Not this week");
+	await pick(/planned sessions/i, "4");
+	await pick(/training feel/i, "4");
+	await answer(/pain, niggles/i, "None");
+	await pick(/protein target/i, "6");
+	await pick(/calorie target/i, "5");
+	await pick(/hunger/i, "3");
+	await answer(/hardest meal/i, "Friday night");
+	await pick(/average sleep/i, "7–8 h");
+	await pick(/energy/i, "4");
+	await pick(/stress/i, "2");
+	await answer(/biggest win/i, "New squat best");
+	await answer(/got in the way/i, "Work");
+	await pick(/confident/i, "9");
+	await send.click();
+	await expect(page.getByText("Check-in sent.")).toBeVisible({ timeout: 15_000 });
 });

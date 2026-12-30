@@ -62,3 +62,14 @@ export async function notifyCoach(application: INotifyCoachInput): Promise<{ ok:
 		].join("\n"),
 	});
 }
+
+// Tell the coach a client checked in. Their answers are health details, so they
+// stay in the admin.
+export async function notifyCheckin(name: string): Promise<{ ok: true }> {
+	const { coachNotifyEmail } = await getSettings();
+	return sendEmail({
+		to: coachNotifyEmail,
+		subject: "New client check-in",
+		text: `${name} sent a check-in.\n\nRead it: ${SITE_URL}/admin/checkins`,
+	});
+}

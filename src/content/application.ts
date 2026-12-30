@@ -5,10 +5,15 @@ export interface IQuestion {
 	name: string;
 	// Consent labels carry RichText links.
 	label: string;
-	type: "text" | "number" | "email" | "tel" | "textarea" | "choice" | "multi" | "consent";
+	// Shown under the label.
+	hint?: string;
+	// "number" is an age; "decimal" is a measurement between min and max.
+	type: "text" | "number" | "decimal" | "email" | "tel" | "textarea" | "choice" | "multi" | "consent";
 	// A choice without options takes them from the admin (packages, start date).
 	options?: string[];
 	optional?: boolean;
+	min?: number;
+	max?: number;
 }
 
 export interface IApplicationStep {

@@ -1,4 +1,5 @@
 import { connectToDatabase } from "@/server/db/connect";
+import { Checkin } from "@/server/models/Checkin";
 import { Ebook } from "@/server/models/Ebook";
 import { Faq } from "@/server/models/Faq";
 import { Lead } from "@/server/models/Lead";
@@ -12,15 +13,16 @@ export async function GET() {
 	try {
 		await guard("content", "read");
 		await connectToDatabase();
-		const [ebooks, testimonials, faq, plans, leads, newLeads] = await Promise.all([
+		const [ebooks, testimonials, faq, plans, leads, newLeads, newCheckins] = await Promise.all([
 			Ebook.countDocuments(),
 			Testimonial.countDocuments(),
 			Faq.countDocuments(),
 			Plan.countDocuments(),
 			Lead.countDocuments(),
 			Lead.countDocuments({ status: "New" }),
+			Checkin.countDocuments({ status: "New" }),
 		]);
-		return Response.json({ counts: { ebooks, testimonials, faq, plans, leads, newLeads } });
+		return Response.json({ counts: { ebooks, testimonials, faq, plans, leads, newLeads, newCheckins } });
 	} catch (e) {
 		return errorResponse(e);
 	}
