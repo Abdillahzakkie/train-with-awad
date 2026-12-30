@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { z } from "zod";
 import { config } from "@/server/config";
 import { connectToDatabase } from "@/server/db/connect";
@@ -27,7 +28,8 @@ export const settingsInput = z.object({
 	faviconUrl: z.string().trim().max(500).default(""),
 });
 
-export async function getSettings(): Promise<SiteSettings> {
+// Read once per page view, however many parts of the page ask.
+export const getSettings = cache(async (): Promise<SiteSettings> => {
 	await connectToDatabase();
 	const doc = await Settings.findOne({ key: "settings" }).lean();
 	const data = (doc?.data ?? {}) as Partial<SiteSettings>;
@@ -37,7 +39,7 @@ export async function getSettings(): Promise<SiteSettings> {
 		logoUrl: data.logoUrl?.trim() || DEFAULT_LOGO_URL,
 		faviconUrl: data.faviconUrl?.trim() || "",
 	};
-}
+});
 
 /** The browser tab icon, and the one a phone uses on its home screen. */
 export async function iconMetadata(): Promise<Metadata> {

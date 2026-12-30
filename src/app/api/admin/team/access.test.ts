@@ -25,6 +25,16 @@ const { getSession, hashPassword } = await import("@/server/auth");
 const { POST: login } = await import("@/app/api/auth/login/route");
 const { POST: changePassword } = await import("@/app/api/admin/password/route");
 const member = await import("./[id]/route");
+const content = await import("@/app/api/admin/content/route");
+const ebooks = await import("@/app/api/admin/ebooks/route");
+const ebook = await import("@/app/api/admin/ebooks/[id]/route");
+const upload = await import("@/app/api/admin/upload/route");
+const checkins = await import("@/app/api/admin/checkins/route");
+const checkin = await import("@/app/api/admin/checkins/[id]/route");
+const { Attempt } = await import("@/server/models/Attempt");
+const { Checkin } = await import("@/server/models/Checkin");
+const { Ebook } = await import("@/server/models/Ebook");
+const { RESOURCES } = await import("@/constants/iam");
 
 const OLD = "old-password-1";
 const NEW = "new-password-2";
@@ -57,7 +67,7 @@ beforeEach(async () => {
 	owner = String(a?._id);
 	editor = String(b?._id);
 	const policies = await Policy.create([
-		{ name: "Owner", managedBy: "system", document: { team: "full" } },
+		{ name: "Owner", managedBy: "system", document: Object.fromEntries(RESOURCES.map((r) => [r, "full"])) },
 		{ name: "Editor", managedBy: "system", document: { content: "full" } },
 	]);
 	await Group.create([
@@ -119,4 +129,60 @@ it("refuses to remove, block, demote or reset yourself, even with another owner"
 	expect((await Promise.all(tries)).map((res) => res.status)).toEqual([409, 409, 409, 409]);
 	expect((await signIn("owner@test.local", OLD)).status).toBe(200);
 	expect((await member.DELETE(request({}), on(editor))).status).toBe(200);
+});
+
+it("refuses a wrong sign-in the same way every time, and never crashes on a bad body", async () => {
+	for (const body of [
+		{ email: "owner@test.local", password: "no" },
+		{ email: "x@test.local", password: "no" },
+	]) {
+		const res = await login(request(body));
+		expect([res.status, await res.json()]).toEqual([401, { error: "Wrong email or password." }]);
+	}
+	expect((await login(request({ email: { $ne: "" }, password: 5 }))).status).toBe(401);
+	expect((await login(new Request("http://localhost/", { method: "POST", body: "zzz" }))).status).toBe(401);
+});
+
+it("stops one address after too many sign-in tries, without storing the address", async () => {
+	const from = (address: string) =>
+		new Request("http://localhost/", {
+			method: "POST",
+			headers: { "x-real-ip": address },
+			body: JSON.stringify({ email: "x@test.local", password: "no" }),
+		});
+	await login(from("203.0.113.9"));
+	await Attempt.updateOne({ _id: /^login:/ }, { $set: { count: 19 } });
+
+	expect((await login(from("203.0.113.9"))).status).toBe(401);
+	expect((await login(from("203.0.113.9"))).status).toBe(429);
+	expect((await login(from("203.0.113.10"))).status).toBe(401);
+	expect(JSON.stringify(await Attempt.find().lean())).not.toContain("203.0.113");
+});
+
+it("refuses a save of pages made from an older copy", async () => {
+	await signIn("owner@test.local", OLD);
+	const { data } = await (await content.GET()).json();
+	const save = (version: string | null) => content.PUT(request({ data, version }));
+
+	const first = await (await save(null)).json();
+	expect((await save(first.version)).status).toBe(200);
+	expect((await save(first.version)).status).toBe(409);
+	expect((await content.PUT(request({ data: { pages: { home: {} } }, version: null }))).status).toBe(400);
+});
+
+it("names the mistake for a bad id, a repeated address, and a file outside the site's folders", async () => {
+	await signIn("owner@test.local", OLD);
+	await Ebook.createIndexes();
+	const book = { slug: "one", title: "One", priceGBP: 1 };
+	expect((await ebooks.POST(request(book))).status).toBe(201);
+	expect((await ebooks.POST(request(book))).status).toBe(409);
+	expect((await ebook.PUT(request({ title: "x" }), on("abc"))).status).toBe(404);
+	expect((await upload.DELETE(request({ key: "someone-else/photo.jpg" }))).status).toBe(400);
+});
+
+it("keeps health answers out of the list and in the record", async () => {
+	await signIn("owner@test.local", OLD);
+	const made = await Checkin.create({ name: "Pat", email: "p@test.local", answers: { pain: "SORE-KNEE" } });
+	expect(await (await checkins.GET()).text()).not.toContain("SORE-KNEE");
+	expect(await (await checkin.GET(request({}), on(String(made._id)))).text()).toContain("SORE-KNEE");
 });

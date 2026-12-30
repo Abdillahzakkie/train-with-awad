@@ -51,13 +51,3 @@ export function mergeDocuments(docs: TPolicyDocument[]): TPermissions {
 	}
 	return out;
 }
-
-// Validates untrusted input as a policy document (known resources → read|full).
-export function isValidDocument(input: unknown): input is TPolicyDocument {
-	if (!input || typeof input !== "object" || Array.isArray(input)) return false;
-	for (const [key, value] of Object.entries(input)) {
-		if (!RESOURCES.includes(key as TResource)) return false;
-		if (value !== "read" && value !== "full") return false;
-	}
-	return true;
-}

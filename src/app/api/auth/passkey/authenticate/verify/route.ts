@@ -10,8 +10,8 @@ import { clearChallenge, getChallenge, origin, rpID } from "@/server/webauthn";
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
 export async function POST(req: Request) {
-	const { response } = await req.json();
-	if (!response?.id) return unauthorized();
+	const response = (await req.json().catch(() => null))?.response;
+	if (typeof response?.id !== "string") return unauthorized();
 	const expectedChallenge = await getChallenge();
 	if (!expectedChallenge) return unauthorized();
 

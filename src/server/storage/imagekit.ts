@@ -127,10 +127,6 @@ async function remove(key: string): Promise<void> {
 		.catch(() => undefined);
 }
 
-async function exists(key: string): Promise<boolean> {
-	return (await find(key)) !== null;
-}
-
 // ImageKit's own move and rename need file versions, which its free plan lacks
 // (VERSION_LIMIT_EXCEEDED), so this uploads the file again from its link.
 async function copy(srcKey: string, destKey: string): Promise<void> {
@@ -157,15 +153,6 @@ async function copy(srcKey: string, destKey: string): Promise<void> {
 	}
 }
 
-async function getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
-	const res = await fetch(publicUrl(key));
-	if (!res.ok || !res.body) return null;
-	return {
-		body: res.body,
-		contentType: res.headers.get("content-type") || "application/octet-stream",
-	};
-}
-
 export const imagekitProvider: IStorageProvider = {
 	publicUrl,
 	ensureReady,
@@ -173,7 +160,5 @@ export const imagekitProvider: IStorageProvider = {
 	signUpload,
 	list,
 	remove,
-	exists,
 	copy,
-	getStream,
 };

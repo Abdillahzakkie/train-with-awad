@@ -1,5 +1,6 @@
 "use client";
 
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FiArrowDown, FiArrowUp, FiTrash2 } from "react-icons/fi";
@@ -115,8 +116,10 @@ export default function AdminCollection<T extends IRecord, F extends { status: T
 			else await create({ ...toPayload(form), order: Math.max(-1, ...items.map((item) => item.order)) + 1 });
 			setForm(null);
 			toast(form.status === "Published" ? "Saved. It's live on the site." : "Saved, and hidden from the site.");
-		} catch {
-			setSaveError("That didn't save. Check your connection and try again.");
+		} catch (e) {
+			// The server says what it refused.
+			const reason = isAxiosError(e) ? e.response?.data?.error : "";
+			setSaveError(reason || "That didn't save. Check your connection and try again.");
 		} finally {
 			setBusy(false);
 		}

@@ -16,7 +16,7 @@ export default function AdminCheckinsWrapper({ openId }: { openId?: string }) {
 			noun="check-in"
 			emptyTitle="No check-ins yet"
 			emptyText="When a client sends their Sunday check-in, their answers appear here."
-			meta={(item) => `${item.answers.weight} kg`}
+			meta={(item) => item.email}
 			groups={(item) => [
 				{ title: "Summary", rows: [["Sent", formatWhen(item.createdAt)]] },
 				...answerGroups(CHECKIN_STEPS, item.answers),

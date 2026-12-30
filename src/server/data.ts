@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { EBOOK_LINKS, type IEbook, type IFaq, type IPlan, type ITestimonial } from "@/content";
 import { DEFAULT_SITE_CONTENT, withDefaults } from "@/content/defaults";
 import type { IPriceZone } from "@/content/zones";
@@ -37,10 +38,16 @@ export type PublicPriceZone = IPriceZone & { id: string; order: number; status: 
 
 /** The editable page copy, falling back to DEFAULT_SITE_CONTENT when none is stored. */
 export async function getSiteContent(): Promise<SiteContentData> {
-	await connectToDatabase();
-	const doc = await SiteContent.findOne({ key: "site" }).lean();
-	return doc ? withDefaults(doc.data as SiteContentData) : DEFAULT_SITE_CONTENT;
+	return (await getStoredContent()).data;
 }
+
+/** The page copy with its version, which a save must name; null before the first save. */
+export const getStoredContent = cache(async (): Promise<{ data: SiteContentData; version: string | null }> => {
+	await connectToDatabase();
+	const doc = await SiteContent.findOne({ key: "site" }).lean<{ data: SiteContentData; updatedAt: Date }>();
+	if (!doc) return { data: DEFAULT_SITE_CONTENT, version: null };
+	return { data: withDefaults(doc.data), version: doc.updatedAt.toISOString() };
+});
 
 /** One page's copy. Every shipped slug exists: withDefaults fills any the store lacks. */
 export async function getPage(slug: string): Promise<ISitePage> {

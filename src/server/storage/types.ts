@@ -15,9 +15,7 @@ export interface IStorageProvider {
 	// The files in a folder, newest first; none when the folder does not exist.
 	list(folder: string): Promise<IStorageObject[]>;
 	remove(key: string): Promise<void>;
-	exists(key: string): Promise<boolean>;
 	// Copies the original file, full quality, to a new key. Resolves only once the
 	// copy is complete, so the caller may then remove the source.
 	copy(srcKey: string, destKey: string): Promise<void>;
-	getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null>;
 }

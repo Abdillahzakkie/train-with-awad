@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { FiMail, FiMessageCircle, FiTrash2 } from "react-icons/fi";
-import { useSWRConfig } from "swr";
-import { api } from "@/constants";
+import useSWR, { useSWRConfig } from "swr";
+import { api, fetcher } from "@/constants";
 import { type IApplicationStep, plainLabel } from "@/content/application";
 import { useAdminCollection } from "@/libs/adminCollection";
 import { useAdmin } from "@/libs/adminContext";
@@ -101,6 +101,11 @@ export default function AdminInbox<T extends IInboxItem>({
 	const [busy, setBusy] = useState(false);
 
 	const viewing = items.find((lead) => lead.id === viewingId);
+	// The list has no answers; they load when someone opens one.
+	const { data: full, error: fullError } = useSWR<{ item: T }>(
+		viewingId ? `/api/admin/${resource}/${viewingId}` : null,
+		fetcher,
+	);
 	const wanted = search.trim().toLowerCase();
 	const found = items.filter((lead) => `${lead.name} ${lead.email}`.toLowerCase().includes(wanted));
 	const shown = found.filter((lead) => filter === "All" || lead.status === filter);
@@ -235,7 +240,13 @@ export default function AdminInbox<T extends IInboxItem>({
 				onCancel={() => setViewingId(null)}
 				busy={busy}
 			>
-				{viewing && <Detail item={viewing} groups={groups(viewing)} />}
+				{fullError ? (
+					<AdminNotice tone="danger">Couldn't load the answers. Close this and try again.</AdminNotice>
+				) : full ? (
+					<Detail item={full.item} groups={groups(full.item)} />
+				) : (
+					<p>Loading…</p>
+				)}
 			</AdminModal>
 
 			<AdminModal

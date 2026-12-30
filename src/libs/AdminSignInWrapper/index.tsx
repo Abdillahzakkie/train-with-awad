@@ -62,7 +62,13 @@ export default function AdminSignInWrapper({ logoUrl }: { logoUrl: string }) {
 				body: JSON.stringify({ email, password }),
 			});
 			if (!res.ok) {
-				setError("That email and password did not match. Check them and try again.");
+				setError(
+					res.status === 401
+						? "That email and password did not match. Check them and try again."
+						: res.status === 429
+							? "Too many tries. Wait 15 minutes, then try again."
+							: "Something went wrong on our side. Try again in a moment.",
+				);
 				return;
 			}
 			goNext();

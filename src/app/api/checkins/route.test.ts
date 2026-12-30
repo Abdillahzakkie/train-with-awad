@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { CHECKIN_STEPS } from "@/content/checkin";
 
+vi.mock("server-only", () => ({}));
+
 const DB_NAME = `train-with-awad-itest-checkin-${process.pid}-${Date.now()}`;
 process.env.MONGODB_URI = `mongodb://127.0.0.1:27018/${DB_NAME}`;
 

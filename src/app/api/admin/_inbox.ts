@@ -14,13 +14,14 @@ type TInboxModel = Model<any>;
 
 const notFound = () => Response.json({ error: "Not found." }, { status: 404 });
 
-/** GET: everything received, newest first. */
+/** GET: everything received, newest first. The answers stay out: a year of them is
+ * too big for one reply, and health details should load only when read. */
 export function inboxListRoute(Item: TInboxModel) {
 	return async function GET() {
 		try {
 			await guard("leads", "read");
 			await connectToDatabase();
-			const docs = await Item.find().sort({ createdAt: -1 }).lean();
+			const docs = await Item.find().select("-answers").sort({ createdAt: -1 }).lean();
 			return Response.json({ items: docs.map((d) => ({ ...clean(d), createdAt: d.createdAt })) });
 		} catch (e) {
 			return errorResponse(e);
@@ -36,7 +37,7 @@ export function inboxItemRoutes(Item: TInboxModel) {
 				await guard("leads", "read");
 				await connectToDatabase();
 				const doc = await Item.findById((await ctx.params).id).lean();
-				return doc ? Response.json({ item: clean(doc) }) : notFound();
+				return doc ? Response.json({ item: { ...clean(doc), createdAt: doc.createdAt } }) : notFound();
 			} catch (e) {
 				return errorResponse(e);
 			}

@@ -1,7 +1,5 @@
-export { default as Banner, type TBannerTone } from "./Banner";
 export { default as Button, type TButtonSize, type TButtonVariant } from "./Button";
 export { default as Card } from "./Card";
-export { default as Chip } from "./Chip";
 export { default as Ebook } from "./Ebook";
 export { default as Empty } from "./Empty";
 export { default as Failure } from "./Failure";
@@ -23,7 +21,6 @@ export { default as Quote } from "./Quote";
 export { default as RichText, inlineText } from "./RichText";
 export { default as Section } from "./Section";
 export { default as Stat } from "./Stat";
-export { default as Status, type TStatusTone } from "./Status";
 export { default as Step } from "./Step";
 export { default as Steps } from "./Steps";
 export { default as Success } from "./Success";

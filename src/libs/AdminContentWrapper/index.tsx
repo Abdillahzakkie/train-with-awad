@@ -1,5 +1,6 @@
 "use client";
 
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState } from "react";
@@ -25,6 +26,8 @@ interface IProps {
 	// The current content, read server-side and passed in so the editor opens
 	// filled rather than empty. Saving PUTs the whole edited copy back.
 	initial: SiteContentData;
+	// Names the copy being edited, so a save can tell if it has changed since.
+	initialVersion: string | null;
 	// The page to open first, from a link elsewhere in the admin.
 	startOn?: string;
 }
@@ -150,11 +153,12 @@ function blankLike(item: TItem): TItem {
 	);
 }
 
-export default function AdminContentWrapper({ initial, startOn }: IProps) {
+export default function AdminContentWrapper({ initial, initialVersion, startOn }: IProps) {
 	const router = useRouter();
 	const { canEdit, toast } = useAdmin();
 	const editable = canEdit("content");
 	const [saved, setSaved] = useState(initial);
+	const [version, setVersion] = useState(initialVersion);
 	const [content, setContent] = useState(initial);
 	const [saving, setSaving] = useState(false);
 	const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -219,13 +223,15 @@ export default function AdminContentWrapper({ initial, startOn }: IProps) {
 		setSaving(true);
 		const sent = content;
 		try {
-			await api().put("/api/admin/content", { data: sent });
+			const { data } = await api().put<{ version: string }>("/api/admin/content", { data: sent, version });
+			setVersion(data.version);
 			setSaved(sent);
 			// Drop the router's cached copy, or coming back here would show the old text.
 			router.refresh();
 			toast("Saved. Your changes are live on the site.");
-		} catch {
-			toast("Your changes didn't save. Check your connection and try again.", "danger");
+		} catch (e) {
+			const reason = isAxiosError(e) && e.response?.status === 409 ? e.response.data?.error : "";
+			toast(reason || "Your changes didn't save. Check your connection and try again.", "danger");
 		} finally {
 			setSaving(false);
 		}
