@@ -3,6 +3,9 @@ import { listMedia, moveMedia, renameMedia, uploadKey } from "@/server/services/
 import { deleteObject, ensureStorageReady, uploadObject } from "@/server/storage";
 import { errorResponse, guard } from "../_guard";
 
+// A rename or move copies the file, and a video can take a while.
+export const maxDuration = 300;
+
 // Receives a small file (multipart) and stores it server-side. A larger one goes
 // straight to storage with a ticket from ./sign.
 export async function POST(req: Request) {

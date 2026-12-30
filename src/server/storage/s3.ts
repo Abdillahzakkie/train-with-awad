@@ -117,11 +117,9 @@ async function exists(key: string): Promise<boolean> {
 	}
 }
 
-// S3 has no rename: copy, then delete the original.
-async function rename(srcKey: string, destKey: string): Promise<void> {
+async function copy(srcKey: string, destKey: string): Promise<void> {
 	const source = `${BUCKET}/${encodeURIComponent(srcKey)}`;
 	await s3.send(new CopyObjectCommand({ Bucket: BUCKET, CopySource: source, Key: destKey }));
-	await remove(srcKey);
 }
 
 export const s3Provider: IStorageProvider = {
@@ -132,6 +130,6 @@ export const s3Provider: IStorageProvider = {
 	list,
 	remove,
 	exists,
-	rename,
+	copy,
 	getStream,
 };

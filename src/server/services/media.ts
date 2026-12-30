@@ -4,7 +4,7 @@ import { connectToDatabase } from "@/server/db/connect";
 import { Ebook } from "@/server/models/Ebook";
 import { Settings } from "@/server/models/Settings";
 import { SiteContent } from "@/server/models/SiteContent";
-import { listObjects, publicUrl, renameObject } from "@/server/storage";
+import { copyObject, deleteObject, listObjects, publicUrl } from "@/server/storage";
 import type { IStorageObject } from "@/types";
 
 /** The storage key for a file: its own name, made safe and unique. */
@@ -41,22 +41,24 @@ export async function listMedia(): Promise<IStorageObject[]> {
 }
 
 /**
- * Give a stored file a new key and update everything that uses it, so no copy is
- * left under the old one. If the links can't be saved, the old key comes back,
- * so a page never points at a missing file.
+ * Give a stored file a new key and update everything that uses it. The old file
+ * goes last, so a page never points at a missing file, and no copy is left.
  */
 async function rekey(key: string, next: string): Promise<{ key: string; url: string }> {
 	const [from, to] = [publicUrl(key), publicUrl(next)];
 
-	await renameObject(key, next);
+	await copyObject(key, next);
 	try {
 		await moveLinks(from, to);
 	} catch (e) {
-		await renameObject(next, key);
-		// Some links may have moved before the failure.
-		await moveLinks(to, from).catch((error) => console.error("media links not restored", error));
+		// Some links may have moved before the failure. The copy stays unless every
+		// link is back on the old file.
+		await moveLinks(to, from)
+			.then(() => deleteObject(next))
+			.catch((error) => console.error("media links not restored", error));
 		throw e;
 	}
+	await deleteObject(key);
 	return { key: next, url: to };
 }
 

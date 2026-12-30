@@ -136,7 +136,9 @@ export default function AdminMediaWrapper() {
 			try {
 				await patch(item, {});
 			} catch {
-				failed.push(`${mediaName(item.key)} wasn't moved and still works. Try again in a moment.`);
+				failed.push(
+					`${mediaName(item.key)} wasn't fully moved. It still works on your site. Try again in a moment.`,
+				);
 			}
 		}
 		await forgetOldLinks();

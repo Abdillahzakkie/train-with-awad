@@ -95,51 +95,66 @@ async function list(folder: string): Promise<IStorageObject[]> {
 }
 
 /**
- * Resolves a key (filePath) to ImageKit's fileId, which deletes require.
+ * Looks a key (filePath) up: ImageKit's fileId, which deletes require, and the
+ * size of the stored original.
  * ImageKit's file index is eventually consistent — a file is reachable by URL
  * immediately but can take a few seconds to appear in a listing — so a delete
  * right after a create (`retry`) polls until the index catches up, while the
  * common case (an older file, or a true miss) resolves on the first try.
  */
-async function fileIdFor(key: string, retry = false): Promise<string | null> {
+async function find(key: string, retry = false): Promise<{ fileId: string; size?: number } | null> {
 	const name = key.slice(key.lastIndexOf("/") + 1);
 	const delays = retry ? [0, 1500, 2000, 2500] : [0];
 	for (const d of delays) {
 		if (d) await new Promise((r) => setTimeout(r, d));
 		const items = await ik().assets.list({ searchQuery: `name="${name}"`, type: "file", limit: 100 });
 		const match = items.find((f) => "filePath" in f && noSlash((f as { filePath: string }).filePath) === key);
-		if (match && "fileId" in match && typeof match.fileId === "string") return match.fileId;
+		if (match && "fileId" in match && typeof match.fileId === "string") {
+			return { fileId: match.fileId, size: (match as { size?: number }).size };
+		}
 	}
 	return null;
 }
 
 async function remove(key: string): Promise<void> {
 	if (!key) return;
-	const id = await fileIdFor(key, true);
-	if (id) await ik().files.delete(id);
+	const file = await find(key, true);
+	if (!file) return;
+	await ik().files.delete(file.fileId);
+	// Clears the link from the CDN too. The file is gone either way.
+	await ik()
+		.cache.invalidation.create({ url: publicUrl(key) })
+		.catch(() => undefined);
 }
 
 async function exists(key: string): Promise<boolean> {
-	return (await fileIdFor(key)) !== null;
+	return (await find(key)) !== null;
 }
 
-// ImageKit renames in place, every version included, so no second copy exists at
-// any point. The purge clears the old name from its CDN as well.
-async function rename(srcKey: string, destKey: string): Promise<void> {
-	const folder = destKey.slice(0, destKey.lastIndexOf("/"));
-	if (!srcKey.startsWith(`${folder}/`)) {
-		// The folder may exist already. If it could not be made, the move fails.
-		await ik()
-			.folders.create({ folderName: folder, parentFolderPath: "/" })
-			.catch(() => undefined);
-		await ik().files.move({ sourceFilePath: `/${srcKey}`, destinationPath: `/${folder}/` });
-		return;
+// ImageKit's own move and rename need file versions, which its free plan lacks
+// (VERSION_LIMIT_EXCEEDED), so this uploads the file again from its link.
+async function copy(srcKey: string, destKey: string): Promise<void> {
+	const source = await find(srcKey);
+	if (!source?.size) throw new Error("ImageKit does not list the file to copy.");
+	// An earlier try may have got this far.
+	if ((await find(destKey))?.size === source.size) return;
+
+	const slash = destKey.lastIndexOf("/");
+	const made = await ik().files.upload(
+		{
+			// Without orig-true ImageKit serves a compressed version, not the original.
+			file: `${publicUrl(srcKey)}?tr=orig-true`,
+			fileName: destKey.slice(slash + 1),
+			folder: `/${destKey.slice(0, slash)}`,
+			useUniqueFileName: false,
+			overwriteFile: true,
+		},
+		{ timeout: 240_000 },
+	);
+	if (made.size !== source.size || noSlash(made.filePath ?? "") !== destKey) {
+		if (made.fileId) await ik().files.delete(made.fileId);
+		throw new Error("ImageKit did not copy the file whole.");
 	}
-	await ik().files.rename({
-		filePath: `/${srcKey}`,
-		newFileName: destKey.slice(destKey.lastIndexOf("/") + 1),
-		purgeCache: true,
-	});
 }
 
 async function getStream(key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
@@ -159,6 +174,6 @@ export const imagekitProvider: IStorageProvider = {
 	list,
 	remove,
 	exists,
-	rename,
+	copy,
 	getStream,
 };

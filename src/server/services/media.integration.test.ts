@@ -13,10 +13,11 @@ vi.mock("@/server/storage", () => ({
 		[...files]
 			.filter((key) => key.startsWith(`${folder}/`))
 			.map((key) => ({ key, lastModified: key.split("/")[1] })),
-	renameObject: async (from: string, to: string) => {
-		if (!files.delete(from)) throw new Error("missing");
+	copyObject: async (from: string, to: string) => {
+		if (!files.has(from)) throw new Error("missing");
 		files.add(to);
 	},
+	deleteObject: async (key: string) => void files.delete(key),
 }));
 
 const { listMedia, moveMedia, renameMedia, uploadKey } = await import("@/server/services/media");
@@ -68,7 +69,7 @@ it("does not double an ending the person typed", async () => {
 	expect((await renameMedia("uploads/1-gym.jpg", "new.JPG")).key).toMatch(/-new\.jpg$/);
 });
 
-it("puts the file and links back when a link can't be saved", async () => {
+it("keeps the old file and links when a link can't be saved", async () => {
 	vi.spyOn(Ebook, "updateOne").mockImplementationOnce(() => {
 		throw new Error("database down");
 	});
