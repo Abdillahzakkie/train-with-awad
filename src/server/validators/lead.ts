@@ -25,6 +25,19 @@ function answerSchema(question: IQuestion): z.ZodType {
 				.min(1, REQUIRED)
 				.regex(/^\d+$/, "Enter your age as a number.")
 				.refine((age) => Number(age) >= 16, "You must be 16 or over to apply.");
+		case "decimal": {
+			const { min = 0, max = Number.POSITIVE_INFINITY } = question;
+			// Some phones only offer a comma for the decimal point.
+			const amount = text(10)
+				.transform((value) => value.replace(",", "."))
+				.refine((value) => value !== "" || question.optional, REQUIRED)
+				.refine(
+					(value) =>
+						value === "" || (/^\d+(\.\d+)?$/.test(value) && Number(value) >= min && Number(value) <= max),
+					`Enter a number between ${min} and ${max}.`,
+				);
+			return question.optional ? amount.optional() : amount;
+		}
 		default: {
 			const base = text(question.type === "textarea" ? 3000 : 200);
 			return question.optional ? base.optional() : base.min(1, REQUIRED);

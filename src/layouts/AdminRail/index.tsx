@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import {
 	FiBook,
+	FiCheckSquare,
 	FiClipboard,
 	FiExternalLink,
 	FiFileText,
@@ -40,6 +41,7 @@ export interface IAdminNavItem {
 export const ADMIN_SECTIONS: IAdminNavItem[] = [
 	{ href: "/admin", label: "Dashboard", icon: <FiHome />, resource: "content" },
 	{ href: "/admin/leads", label: "Enquiries", icon: <FiInbox />, resource: "leads" },
+	{ href: "/admin/checkins", label: "Check-ins", icon: <FiCheckSquare />, resource: "leads" },
 	{ href: "/admin/content", label: "Pages", icon: <FiFileText />, resource: "content", group: "Your website" },
 	{ href: "/admin/ebooks", label: "Ebooks", icon: <FiBook />, resource: "ebooks" },
 	{ href: "/admin/testimonials", label: "Testimonials", icon: <FiStar />, resource: "testimonials" },
@@ -78,8 +80,11 @@ export default function AdminRail({ items, activeHref, user, perms, logoUrl, onS
 	// Hide any section the signed-in person cannot read. The server enforces
 	// access regardless; this keeps the rail honest about what they can open.
 	const visible = items.filter((item) => can(perms, item.resource, "read"));
-	const { data } = useSWR<{ counts: { newLeads: number } }>("/api/admin/overview", fetcher);
-	const waiting = data?.counts.newLeads ?? 0;
+	const { data } = useSWR<{ counts: { newLeads: number; newCheckins: number } }>("/api/admin/overview", fetcher);
+	const unread: Record<string, number | undefined> = {
+		"/admin/leads": data?.counts.newLeads,
+		"/admin/checkins": data?.counts.newCheckins,
+	};
 
 	// On a phone the rail is a drawer. Close it whenever the route changes, so
 	// tapping a section navigates and dismisses the menu in one go.
@@ -139,9 +144,9 @@ export default function AdminRail({ items, activeHref, user, perms, logoUrl, onS
 									{item.icon}
 								</span>
 								<span className="label">{item.label}</span>
-								{item.href === "/admin/leads" && waiting > 0 && (
+								{Boolean(unread[item.href]) && (
 									<span className="count">
-										{waiting}
+										{unread[item.href]}
 										<span className="sr"> new</span>
 									</span>
 								)}

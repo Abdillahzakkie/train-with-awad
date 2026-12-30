@@ -61,6 +61,9 @@ With a placeholder key, email sends are logged instead of sent.
 - Renaming a media file changes its link. `server/services/media` moves the file
   and updates the pages, ebook covers and logo that use it. Anything new that
   stores a media link must be added there.
+- `/checkin` is the clients' weekly form. Its questions are in `content/checkin.ts`
+  and share `libs/Questions` with the application form. Answers land under
+  Check-ins in the admin (the enquiries permission); the email carries only a name.
 - Admin lists (ebooks, testimonials, FAQ, plans, zones) are one screen,
   `libs/AdminCollection`; each page supplies its fields and checks. Pages and
   Settings save through one bar, `AdminSaveBar`. `libs/adminContext` holds who is
@@ -78,8 +81,6 @@ global teardown.
 
 - Verify a sending domain in Resend, set the "From email" in the admin under
   Settings, and send a test application.
-- Before trainwithawad.com moves here, set `CHECKIN_URL` to the current site's own
-  address. Until then `/checkin` redirects to trainwithawad.com/checkin.
 - Set `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGIN` to the new domain, then add passkeys
   again.
 - Set `SITE_INDEXABLE=true` and redeploy to let search engines in.

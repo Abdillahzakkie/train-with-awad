@@ -9,9 +9,10 @@ import { useAdmin } from "@/libs/adminContext";
 import { AdminNotice, PageHeader } from "@/libs/adminUi";
 import { JobsStyled, PanelStyled } from "./styled";
 
-interface ILeadRow {
+interface IInboxRow {
 	id: string;
 	name: string;
+	email: string;
 	package?: string;
 	status: "New" | "Handled";
 	createdAt: string;
@@ -58,7 +59,20 @@ export default function AdminDashboardWrapper() {
 	return (
 		<>
 			<PageHeader title="Dashboard" subtitle="Who has been in touch, and the things you change most." />
-			{canView("leads") && <NewEnquiries />}
+			{canView("leads") && (
+				<>
+					<Waiting
+						resource="leads"
+						title="New enquiries"
+						none="You're all caught up. New applications appear here."
+					/>
+					<Waiting
+						resource="checkins"
+						title="New check-ins"
+						none="You're all caught up. Clients' Sunday check-ins appear here."
+					/>
+				</>
+			)}
 			<JobsStyled>
 				{JOBS.filter((job) => canView(job.resource)).map((job) => (
 					<Link key={job.title} href={job.href}>
@@ -74,30 +88,31 @@ export default function AdminDashboardWrapper() {
 	);
 }
 
-function NewEnquiries() {
-	const { data, error } = useSWR<{ items: ILeadRow[] }>("/api/admin/leads", fetcher);
+// What people sent that nobody has marked as handled yet.
+function Waiting({ resource, title, none }: { resource: "leads" | "checkins"; title: string; none: string }) {
+	const { data, error } = useSWR<{ items: IInboxRow[] }>(`/api/admin/${resource}`, fetcher);
 	const waiting = data?.items.filter((lead) => lead.status === "New") ?? [];
 
 	return (
 		<PanelStyled>
 			<header>
-				<h2>New enquiries</h2>
-				<Link href="/admin/leads">See all</Link>
+				<h2>{title}</h2>
+				<Link href={`/admin/${resource}`}>See all</Link>
 			</header>
 			{error ? (
-				<AdminNotice tone="danger">Couldn't load your enquiries. Refresh the page to try again.</AdminNotice>
+				<AdminNotice tone="danger">Couldn't load these. Refresh the page to try again.</AdminNotice>
 			) : !data ? (
 				<p>Loading…</p>
 			) : waiting.length === 0 ? (
-				<p>You're all caught up. New applications appear here.</p>
+				<p>{none}</p>
 			) : (
 				<ul>
 					{waiting.slice(0, 5).map((lead) => (
 						<li key={lead.id}>
-							<Link href={`/admin/leads?open=${lead.id}`}>
+							<Link href={`/admin/${resource}?open=${lead.id}`}>
 								<span>
 									<strong>{lead.name}</strong>
-									{lead.package ?? "Asked about coaching"}
+									{resource === "checkins" ? lead.email : (lead.package ?? "Asked about coaching")}
 								</span>
 								<time dateTime={lead.createdAt}>
 									{new Date(lead.createdAt).toLocaleDateString("en-GB", {

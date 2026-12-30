@@ -24,6 +24,7 @@ import {
 import { ebookPrice } from "@/content";
 import { DEFAULT_REGION, zonePackages } from "@/content/zones";
 import ApplyWrapper from "@/libs/ApplyWrapper";
+import CheckinWrapper from "@/libs/CheckinWrapper";
 import type { PublicEbook, PublicFaq, PublicPlan, PublicTestimonial } from "@/server/data";
 import type { IRegion } from "@/server/region";
 import type { IPackage, ISitePage, ISiteSection } from "@/types";
@@ -354,6 +355,17 @@ function renderSection(section: ISiteSection, page: ISitePage, collections: ISit
 						}}
 						chosenPackage={collections.chosenPackage}
 						region={regionName}
+					/>
+				</Section>
+			);
+
+		case "checkinForm":
+			return (
+				<Section>
+					<CheckinWrapper
+						note={str(f, "note")}
+						sentTitle={str(f, "sentTitle")}
+						sentBody={str(f, "sentBody")}
 					/>
 				</Section>
 			);
