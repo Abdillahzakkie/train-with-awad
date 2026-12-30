@@ -8,6 +8,8 @@ const adminUserSchema = new Schema(
 		passwordHash: { type: String, required: true },
 		name: { type: String, default: "Admin" },
 		status: { type: String, enum: ["active", "disabled"], default: "active" },
+		// Raised by a password change or reset, which ends sessions begun before it.
+		sessionVersion: { type: Number, default: 0 },
 	},
 	{ timestamps: true },
 );

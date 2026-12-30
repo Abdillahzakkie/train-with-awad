@@ -39,6 +39,16 @@ export async function setUserRole(userId: string, role: TRole): Promise<void> {
 
 export const LAST_OWNER_MESSAGE = "You cannot remove the last owner — promote another owner first.";
 
+/** Refuses, with a 409 Response, any change by a person to their own access. */
+export function assertNotSelf(targetId: string, sessionId: string): void {
+	if (targetId === sessionId) {
+		throw Response.json(
+			{ error: "You can't change your own access. Ask another owner to do it." },
+			{ status: 409 },
+		);
+	}
+}
+
 /**
  * Refuses, with a 409 Response, when demoting, disabling, or deleting `targetId`
  * would leave the site with no active owner. Call before any such change.

@@ -3,9 +3,10 @@
 import { startRegistration } from "@simplewebauthn/browser";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import useSWR from "swr";
 import { api, fetcher } from "@/constants";
+import { passwordProblem } from "@/constants/password";
 import { useAdmin, useUnsavedWarning } from "@/libs/adminContext";
 import { AdminButton, AdminField, AdminInput, AdminModal, AdminNotice, AdminSaveBar, PageHeader } from "@/libs/adminUi";
 import { uploadMedia } from "@/libs/uploadMedia";
@@ -116,6 +117,69 @@ function ImageSetting({ name, value, original, resetLabel, onChange }: IImageSet
 	);
 }
 
+const NO_PASSWORDS = { current: "", next: "", again: "" };
+
+// The signed-in person's own password.
+function PasswordSetting() {
+	const { email, toast } = useAdmin();
+	const [form, setForm] = useState(NO_PASSWORDS);
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+
+	const save = async (e: FormEvent) => {
+		e.preventDefault();
+		const problem =
+			passwordProblem(form.next) ?? (form.next === form.again ? "" : "The two new passwords don't match.");
+		setError(problem);
+		if (problem) return;
+		setBusy(true);
+		try {
+			await api().post("/api/admin/password", { current: form.current, next: form.next });
+			setForm(NO_PASSWORDS);
+			toast("Password changed. Any other devices you were signed in on are signed out.");
+		} catch (err) {
+			const reason = isAxiosError(err) ? err.response?.data?.error : "";
+			setError(reason || "Your password didn't change. Check your connection and try again.");
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const field = (key: keyof typeof form, label: string, autoComplete: string, hint?: string) => (
+		<AdminField label={label} htmlFor={`pw-${key}`} hint={hint}>
+			<AdminInput
+				id={`pw-${key}`}
+				type="password"
+				autoComplete={autoComplete}
+				value={form[key]}
+				onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+			/>
+		</AdminField>
+	);
+
+	return (
+		<GroupStyled>
+			<div className="about">
+				<h2>Password</h2>
+				<p>Changing it signs you out on your other devices.</p>
+			</div>
+			<form className="panel" onSubmit={save}>
+				{/* Tells a password manager whose password this is. */}
+				<input type="email" autoComplete="username" value={email} readOnly hidden />
+				{field("current", "Current password", "current-password")}
+				{field("next", "New password", "new-password", "At least 10 characters.")}
+				{field("again", "New password again", "new-password")}
+				{error && <AdminNotice tone="danger">{error}</AdminNotice>}
+				<div className="buttons">
+					<AdminButton type="submit" disabled={busy || !form.current || !form.next}>
+						{busy ? "Changing…" : "Change password"}
+					</AdminButton>
+				</div>
+			</form>
+		</GroupStyled>
+	);
+}
+
 export default function AdminSettingsWrapper() {
 	const router = useRouter();
 	const {
@@ -126,13 +190,13 @@ export default function AdminSettingsWrapper() {
 	} = useSWR<{ items: IPasskey[] }>("/api/admin/passkeys", fetcher);
 	const passkeys = data?.items ?? [];
 
-	const { canEdit, toast } = useAdmin();
+	const { canView, canEdit, toast } = useAdmin();
 	const editable = canEdit("settings");
 	const {
 		data: settingsData,
 		error: settingsError,
 		mutate: mutateSettings,
-	} = useSWR<{ settings: ISettings }>("/api/admin/settings", fetcher);
+	} = useSWR<{ settings: ISettings }>(canView("settings") ? "/api/admin/settings" : null, fetcher);
 	const [draft, setDraft] = useState<ISettings | null>(null);
 	const settings = draft ?? settingsData?.settings;
 	const edit = (patch: Partial<ISettings>) =>
@@ -216,7 +280,11 @@ export default function AdminSettingsWrapper() {
 		<>
 			<PageHeader
 				title="Settings"
-				subtitle="Your logo and favicon, where application emails go, and how you sign in."
+				subtitle={
+					canView("settings")
+						? "Your logo and favicon, where application emails go, and how you sign in."
+						: "How you sign in."
+				}
 			/>
 
 			{settingsError && (
@@ -286,9 +354,11 @@ export default function AdminSettingsWrapper() {
 				</>
 			)}
 
+			<PasswordSetting />
+
 			<GroupStyled>
 				<div className="about">
-					<h2>Signing in</h2>
+					<h2>Passkeys</h2>
 					<p>
 						A passkey lets you sign in with your fingerprint, face or device PIN instead of a password. Add
 						one on each device you use.

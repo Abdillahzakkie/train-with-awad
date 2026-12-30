@@ -12,10 +12,12 @@ function secret(): Uint8Array {
 export interface ISessionPayload {
 	sub: string;
 	email: string;
+	// The account's sessionVersion at sign-in.
+	version: number;
 }
 
 export async function signSession(payload: ISessionPayload): Promise<string> {
-	return new SignJWT({ email: payload.email })
+	return new SignJWT({ email: payload.email, version: payload.version })
 		.setProtectedHeader({ alg: "HS256" })
 		.setSubject(payload.sub)
 		.setIssuedAt()
@@ -27,7 +29,7 @@ export async function verifySession(token: string | undefined): Promise<ISession
 	if (!token) return null;
 	try {
 		const { payload } = await jwtVerify(token, secret());
-		return { sub: String(payload.sub), email: String(payload.email) };
+		return { sub: String(payload.sub), email: String(payload.email), version: Number(payload.version ?? 0) };
 	} catch {
 		return null;
 	}

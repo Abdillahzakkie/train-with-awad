@@ -30,7 +30,8 @@ export interface IAdminNavItem {
 	href: string;
 	label: string;
 	icon?: ReactNode;
-	resource: TResource;
+	// Unset for a section everyone may open.
+	resource?: TResource;
 	// Starts a new group, under this heading.
 	group?: string;
 }
@@ -49,7 +50,7 @@ export const ADMIN_SECTIONS: IAdminNavItem[] = [
 	{ href: "/admin/media", label: "Media", icon: <FiImage />, resource: "media" },
 	{ href: "/admin/plans", label: "Coaching plans", icon: <FiClipboard />, resource: "plans", group: "Coaching" },
 	{ href: "/admin/zones", label: "Pricing zones", icon: <FiGlobe />, resource: "plans" },
-	{ href: "/admin/settings", label: "Settings", icon: <FiSettings />, resource: "settings", group: "Admin" },
+	{ href: "/admin/settings", label: "Settings", icon: <FiSettings />, group: "Admin" },
 	{ href: "/admin/team", label: "Team & access", icon: <FiUsers />, resource: "team" },
 ];
 
@@ -79,7 +80,7 @@ interface IAdminRailProps {
 export default function AdminRail({ items, activeHref, user, perms, logoUrl, onSignOut }: IAdminRailProps) {
 	// Hide any section the signed-in person cannot read. The server enforces
 	// access regardless; this keeps the rail honest about what they can open.
-	const visible = items.filter((item) => can(perms, item.resource, "read"));
+	const visible = items.filter((item) => !item.resource || can(perms, item.resource, "read"));
 	const { data } = useSWR<{ counts: { newLeads: number; newCheckins: number } }>("/api/admin/overview", fetcher);
 	const unread: Record<string, number | undefined> = {
 		"/admin/leads": data?.counts.newLeads,
